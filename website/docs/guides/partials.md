@@ -1,3 +1,7 @@
+---
+description: How the plugin resolves Docusaurus partials and how addMdExtension controls link formatting in llms.txt.
+---
+
 # Partials
 
 Docusaurus lets you factor shared content into [partials](https://docusaurus.io/docs/markdown-features/react#importing-markdown): MDX files whose names start with an underscore, imported into other pages and rendered as components. The plugin handles partials so the shared text lands in your generated output exactly once, in the pages that use it. This guide covers how the plugin resolves partials and how the `addMdExtension` option controls the link format in `llms.txt`. For the full option list, see [Configuration options](../reference/configuration-options).
