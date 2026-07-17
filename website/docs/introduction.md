@@ -1,8 +1,9 @@
 ---
 slug: /
+sidebar_label: Introduction
 ---
 
-# Introduction
+# docusaurus-plugin-llms
 
 `docusaurus-plugin-llms` generates LLM-friendly versions of your Docusaurus content during the build, so language models can read your documentation as clean, structured text instead of scraping rendered HTML.
 
@@ -12,7 +13,7 @@ The plugin follows the [llmstxt.org](https://llmstxt.org/) standard, a conventio
 
 The plugin runs as part of `docusaurus build` and scans the Markdown in your docs directory. From that content it can produce three kinds of output:
 
-- `llms.txt` is a link index. It lists your pages as titled, descriptioned links so a model can see what exists and fetch only the pages it needs. This is the file the llmstxt.org standard defines.
+- `llms.txt` is a link index. It lists your pages as titled links with descriptions so a model can see what exists and fetch only the pages it needs. This is the file the llmstxt.org standard defines.
 - `llms-full.txt` inlines the content of every page into a single file. A model that wants your entire documentation in one request reads this instead of following links.
 - Individual Markdown files are optional per-page exports that the plugin writes alongside your build and links to from `llms.txt`, so each page has a stable plain-text URL. This is off by default and enabled with `generateMarkdownFiles`.
 
@@ -22,7 +23,6 @@ You can generate any combination of these. `llms.txt` and `llms-full.txt` are bo
 
 The plugin works with no configuration and exposes options for the cases where you need more control:
 
-- Integrates with Docusaurus as a standard plugin and works out of the box with zero configuration.
 - Generates `llms.txt` with titled section links and `llms-full.txt` with all content inlined.
 - Controls document order so generated files follow the sequence you choose.
 - Transforms paths to customize how page URLs are constructed.

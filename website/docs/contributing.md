@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve `docusaurus-plugin-llms`. This page covers how to build the plugin from source and run its test suites, plus where to find the roadmap and changelog. For how to install and configure the plugin in your own site, see [Getting started](./getting-started.md).
+Thanks for helping improve `docusaurus-plugin-llms`. This page covers how to build the plugin from source and run its test suites, plus where to find the roadmap and changelog. For how to install and configure the plugin in your own site, see [Getting started](./getting-started).
 
 ## Build the plugin
 

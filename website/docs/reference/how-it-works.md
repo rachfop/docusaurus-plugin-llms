@@ -65,6 +65,6 @@ Custom files follow the same generation path through `generateCustomLLMFiles`, b
 
 - To turn individual behaviors on or off, see [Configuration options](./configuration-options).
 - For the output files and how to name them, see [Output files](../guides/output-files).
-- For selecting and ordering documents, see [Selecting and ordering content](../guides/selecting-and-ordering).
+- For selecting and ordering documents, see [Selecting and ordering documents](../guides/selecting-and-ordering).
 - For custom files, see [Custom LLM files](../guides/custom-llm-files).
 - For content cleaning, see [Content cleaning](../guides/content-cleaning).

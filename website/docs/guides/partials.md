@@ -52,17 +52,21 @@ When the plugin processes the page, it makes two changes:
 
 ## Control the link format with `addMdExtension`
 
-The [llmstxt.org specification](https://llmstxt.org/) calls for links in `llms.txt` to point at the Markdown version of each page rather than its rendered HTML. The `addMdExtension` option controls whether the plugin follows that convention, and it defaults to `true`.
+The [llmstxt.org specification](https://llmstxt.org/) calls for links in `llms.txt` to point at the Markdown version of each page rather than its rendered HTML. The `addMdExtension` option controls whether the plugin follows that convention, and it defaults to `true`. But this option takes effect only when `generateMarkdownFiles` is also on: in `src/generator.ts` the plugin computes the effective behavior as `addMdExtension && generateMarkdownFiles`, so the `.md` suffix is appended only when per-page Markdown files actually exist. This keeps links from ever pointing at a file that wasn't generated.
 
-With `addMdExtension` left at its default, the plugin appends `.md` to every link URL. A Docusaurus page served at `https://example.com/docs/getting-started/` produces this link:
+With the default configuration (`generateMarkdownFiles` off), the plugin leaves links pointing at your normal Docusaurus routes and does not append `.md`, regardless of the `addMdExtension` value. A page served at `https://example.com/docs/getting-started/` produces this link:
+
+```markdown
+- [Getting started](https://example.com/docs/getting-started/)
+```
+
+When you enable `generateMarkdownFiles: true` and leave `addMdExtension` at its default of `true`, the links point at the generated `.md` files instead:
 
 ```markdown
 - [Getting started](https://example.com/docs/getting-started.md)
 ```
 
-Before appending the extension, the plugin strips any trailing slashes, and it won't double the extension: a URL that already ends in `.md`, such as those produced with `generateMarkdownFiles: true`, is left unchanged.
-
-To keep the original Docusaurus URLs instead, set `addMdExtension` to `false` in the array form of the plugin config:
+To generate per-page Markdown files but keep directory-style links, set `addMdExtension` to `false` in the array form of the plugin config:
 
 ```js
 module.exports = {
@@ -70,6 +74,7 @@ module.exports = {
     [
       'docusaurus-plugin-llms',
       {
+        generateMarkdownFiles: true,
         addMdExtension: false,
       },
     ],
@@ -77,8 +82,10 @@ module.exports = {
 };
 ```
 
-With the option off, the same page yields a link to its rendered URL:
+With the option off, the same page yields a link to its rendered route even though the Markdown files exist:
 
 ```markdown
 - [Getting started](https://example.com/docs/getting-started/)
 ```
+
+This matches the behavior described in [Output files](./output-files).

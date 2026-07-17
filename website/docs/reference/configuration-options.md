@@ -21,7 +21,7 @@ Pass these options to the plugin in your `docusaurus.config.js`:
 | `includeOrder` | `string[]` | `[]` | Glob patterns that set the processing order of files. | [Selecting and ordering](../guides/selecting-and-ordering) |
 | `includeUnmatchedLast` | `boolean` | `true` | Append files that match no `includeOrder` pattern at the end. | [Selecting and ordering](../guides/selecting-and-ordering) |
 | `customLLMFiles` | `CustomLLMFile[]` | `[]` | Additional custom output files with their own include rules. | [Custom LLM files](../guides/custom-llm-files) |
-| `version` | `string` | none | Global version string for all generated files. | [Getting started](../getting-started) |
+| `version` | `string` | none | Global version string for all generated files. | [Custom LLM files](../guides/custom-llm-files) |
 | `excludeImports` | `boolean` | `false` | Strip import statements from generated content. | [Content cleaning](../guides/content-cleaning) |
 | `removeDuplicateHeadings` | `boolean` | `false` | Remove body text that duplicates a heading. | [Content cleaning](../guides/content-cleaning) |
 | `generateMarkdownFiles` | `boolean` | `false` | Emit individual Markdown files and link to them from `llms.txt`. | [Output files](../guides/output-files) |
@@ -30,7 +30,7 @@ Pass these options to the plugin in your `docusaurus.config.js`:
 | `fullRootContent` | `string` | none | Content inserted at the root of `llms-full.txt`, after the title and description. | [Root content and front matter](../guides/root-content-and-frontmatter) |
 | `preserveDirectoryStructure` | `boolean` | `true` | Mirror the source directory structure in generated Markdown files. | [Output files](../guides/output-files) |
 | `processingBatchSize` | `number` | `100` | Number of documents processed per batch to limit memory use. | [Large sites](../guides/large-sites) |
-| `addMdExtension` | `boolean` | `true` | Append `.md` to link URLs in `llms.txt` per the llmstxt.org spec. | [Partials](../guides/partials) |
+| `addMdExtension` | `boolean` | `true` | Append `.md` to link URLs in `llms.txt` per the llmstxt.org spec. | [Output files](../guides/output-files) |
 | `logLevel` | `'quiet' \| 'normal' \| 'verbose'` | `'normal'` | Verbosity of plugin logging. | [Large sites](../guides/large-sites) |
 | `warnOnIgnoredFiles` | `boolean` | `false` | Warn about files skipped for a missing or unsupported extension. | [Large sites](../guides/large-sites) |
 | `rewriteImageUrls` | `boolean` | `false` | Rewrite relative image URLs to absolute build-output URLs. | [Image URL rewriting](../guides/image-url-rewriting) |
@@ -49,7 +49,7 @@ Each entry in `customLLMFiles` describes one additional output file:
 | `description` | `string` | Site description | Custom description for this file. | [Custom LLM files](../guides/custom-llm-files) |
 | `ignorePatterns` | `string[]` | none | Extra exclude patterns, combined with the global `ignoreFiles`. | [Custom LLM files](../guides/custom-llm-files) |
 | `orderPatterns` | `string[]` | none | Glob patterns that set file ordering, like `includeOrder`. | [Custom LLM files](../guides/custom-llm-files) |
-| `includeUnmatchedLast` | `boolean` | `false` | Append files that match no `orderPatterns` pattern at the end. | [Custom LLM files](../guides/custom-llm-files) |
+| `includeUnmatchedLast` | `boolean` | `true` | Append files that match no `orderPatterns` pattern at the end. | [Custom LLM files](../guides/custom-llm-files) |
 | `version` | `string` | none | Version string for this file. | [Custom LLM files](../guides/custom-llm-files) |
 | `rootContent` | `string` | none | Content inserted at the root level, after the title and description. | [Custom LLM files](../guides/custom-llm-files) |
 
