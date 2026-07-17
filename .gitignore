@@ -33,8 +33,3 @@ lerna-debug.log*
 # OS specific files
 .DS_Store
 Thumbs.db
-
-# Docusaurus site build artifacts
-website/node_modules
-website/build
-website/.docusaurus
