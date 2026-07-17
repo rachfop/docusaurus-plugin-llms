@@ -19,7 +19,9 @@ import {
   isNonEmptyString,
   isNonEmptyArray,
   isDefined,
-  joinSiteUrl
+  joinSiteUrl,
+  escapeRegex,
+  stripNumberedPrefixes
 } from './utils';
 import { processFilesWithPatterns } from './processor';
 
@@ -79,7 +81,7 @@ function toRelativeUrl(url: string): string {
  * @param version - Version of the file
  * @param customRootContent - Optional custom content to include at the root level
  * @param batchSize - Batch size for processing documents (default: 100)
- * @param addMdExtension - Whether to append .md to link URLs (default: true)
+ * @param emitMdLinks - Whether to emit .md-suffixed link URLs (already gated on generateMarkdownFiles)
  */
 export async function generateLLMFile(
   docs: DocInfo[],
@@ -90,7 +92,7 @@ export async function generateLLMFile(
   version?: string,
   customRootContent?: string,
   batchSize: number = 100,
-  addMdExtension: boolean = true,
+  emitMdLinks: boolean = true,
   useRelativeUrls: boolean = false
 ): Promise<void> {
   // Validate path length before proceeding
@@ -191,7 +193,7 @@ ${doc.content}`;
           sectionMap.set(sectionKey, []);
         }
         const cleanedDescription = cleanDescriptionForToc(doc.description);
-        let linkUrl = addMdExtension ? applyMdExtension(doc.url) : doc.url;
+        let linkUrl = emitMdLinks ? applyMdExtension(doc.url) : doc.url;
         if (useRelativeUrls) linkUrl = toRelativeUrl(linkUrl);
         sectionMap.get(sectionKey)!.push(
           `- [${doc.title}](${linkUrl})${cleanedDescription ? `: ${cleanedDescription}` : ''}`
@@ -208,7 +210,7 @@ ${doc.content}`;
     } else {
       const tocItems = docs.map(doc => {
         const cleanedDescription = cleanDescriptionForToc(doc.description);
-        let linkUrl = addMdExtension ? applyMdExtension(doc.url) : doc.url;
+        let linkUrl = emitMdLinks ? applyMdExtension(doc.url) : doc.url;
         if (useRelativeUrls) linkUrl = toRelativeUrl(linkUrl);
         return `- [${doc.title}](${linkUrl})${cleanedDescription ? `: ${cleanedDescription}` : ''}`;
       });
@@ -247,16 +249,13 @@ function buildFallbackPath(docPath: string, docsDir: string, preserveDirectorySt
 
   if (!preserveDirectoryStructure) {
     rel = rel.replace(
-      new RegExp(`^${docsDir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/`),
+      new RegExp(`^${escapeRegex(docsDir)}/`),
       ''
     );
   }
 
   // Strip numeric ordering prefixes (e.g. "01-intro" → "intro") from each segment
-  rel = rel
-    .split('/')
-    .map(segment => segment.replace(/^\d+-/, ''))
-    .join('/');
+  rel = stripNumberedPrefixes(rel);
 
   return rel;
 }
@@ -303,10 +302,7 @@ export async function generateIndividualMarkdownFiles(
           // Strip any residual numeric ordering prefixes from each segment.
           // Docusaurus already strips them in resolved URLs, but fallback URLs
           // constructed from the source file path may still contain them.
-          let cleanPathname = urlPathname
-            .split('/')
-            .map(segment => segment.replace(/^\d+-/, ''))
-            .join('/')
+          let cleanPathname = stripNumberedPrefixes(urlPathname)
             // Strip an existing markdown extension so we don't produce
             // double extensions like "config.md.md" when doc.url already
             // ends in .md/.mdx (e.g. in tests or external usage).

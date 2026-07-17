@@ -3,6 +3,25 @@
  */
 
 /**
+ * Escape special regex characters in a string
+ * @param str - String to escape
+ * @returns Escaped string safe for use in regex
+ */
+export function escapeRegex(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Strip numeric ordering prefixes (e.g. "01-intro" -> "intro") from each
+ * segment of a slash-delimited path.
+ * @param p - The slash-delimited path
+ * @returns The path with numeric ordering prefixes removed from each segment
+ */
+export function stripNumberedPrefixes(p: string): string {
+  return p.split('/').map(s => s.replace(/^\d+-/, '')).join('/');
+}
+
+/**
  * Type guard to check if a value is defined (not null or undefined)
  * @param value - Value to check
  * @returns True if value is not null or undefined

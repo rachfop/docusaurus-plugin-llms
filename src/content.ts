@@ -6,7 +6,7 @@
 import * as path from 'path';
 import matter from 'gray-matter';
 import * as YAML from 'yaml';
-import { isDefined, isNonEmptyString, getErrorMessage } from './guards';
+import { isDefined, isNonEmptyString, getErrorMessage, escapeRegex } from './guards';
 import { logger } from './logger';
 import { readFile } from './files';
 
@@ -68,15 +68,6 @@ export function extractTitle(data: any, content: string, filePath: string): stri
   return path.basename(filePath, path.extname(filePath))
     .replace(/-/g, ' ')
     .replace(/\b\w/g, (c: string) => c.toUpperCase());
-}
-
-/**
- * Escape special regex characters in a string
- * @param str - String to escape
- * @returns Escaped string safe for use in regex
- */
-function escapeRegex(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 /**

@@ -8,9 +8,8 @@
  * The plugin runs during the Docusaurus build process and scans all Markdown files in the docs directory.
  */
 
-import * as path from 'path';
 import type { LoadContext, Plugin, Props } from '@docusaurus/types';
-import { PluginOptions, PluginContext, CustomLLMFile, DocsSection } from './types';
+import { PluginOptions, PluginContext, DocsSection } from './types';
 import { collectDocFiles, generateStandardLLMFiles, generateCustomLLMFiles } from './generator';
 import { setLogLevel, LogLevel, logger, getErrorMessage, isDefined, isNonEmptyString, isNonEmptyArray, buildImageAssetMap } from './utils';
 

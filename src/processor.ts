@@ -17,7 +17,8 @@ import {
   getErrorMessage,
   isNonEmptyString,
   rewriteRelativeImageUrls,
-  joinSiteUrl
+  joinSiteUrl,
+  stripNumberedPrefixes
 } from './utils';
 
 /**
@@ -274,15 +275,6 @@ function collapseMatchingTrailingSegment(urlPath: string): string {
 }
 
 /**
- * Remove numbered prefixes from path segments (e.g., "01-intro" -> "intro")
- */
-function removeNumberedPrefixes(pathStr: string): string {
-  return pathStr.split('/').map(segment => {
-    return segment.replace(/^\d+-/, '');
-  }).join('/');
-}
-
-/**
  * Resolve the URL for a document by matching its file path against
  * Docusaurus's resolved routes using suffix matching.
  *
@@ -320,7 +312,7 @@ async function resolveDocumentUrl(
   const collapsed = collapseMatchingTrailingSegment(tail);
   if (collapsed !== tail) tails.add(collapsed);
 
-  const stripped = removeNumberedPrefixes(tail);
+  const stripped = stripNumberedPrefixes(tail);
   if (stripped !== tail) tails.add(stripped);
 
   for (const t of tails) {
@@ -376,16 +368,6 @@ async function resolveDocumentUrl(
 }
 
 /**
- * Process files based on include patterns, ignore patterns, and ordering
- * @param context - Plugin context
- * @param allFiles - All available files
- * @param includePatterns - Patterns for files to include
- * @param ignorePatterns - Patterns for files to ignore
- * @param orderPatterns - Patterns for ordering files
- * @param includeUnmatched - Whether to include unmatched files
- * @returns Processed files
- */
-/**
  * Helper function to check if a file matches a pattern
  * Tries matching against multiple path variants for better usability
  */
@@ -416,6 +398,16 @@ function matchesPattern(file: string, pattern: string, siteDir: string, docsDir:
   return false;
 }
 
+/**
+ * Process files based on include patterns, ignore patterns, and ordering
+ * @param context - Plugin context
+ * @param allFiles - All available files
+ * @param includePatterns - Patterns for files to include
+ * @param ignorePatterns - Patterns for files to ignore
+ * @param orderPatterns - Patterns for ordering files
+ * @param includeUnmatched - Whether to include unmatched files
+ * @returns Processed files
+ */
 export async function processFilesWithPatterns(
   context: PluginContext,
   allFiles: string[],

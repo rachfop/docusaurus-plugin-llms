@@ -14,7 +14,8 @@ import {
   getErrorMessage,
   ValidationError,
   validateRequired,
-  validateString
+  validateString,
+  escapeRegex
 } from './guards';
 import { logger } from './logger';
 
@@ -234,7 +235,7 @@ export function applyPathTransformations(
       // Create a regex that matches the ignore path at the beginning, middle, or end of the path
       // We use word boundaries to ensure we match complete path segments
       // Escape special regex characters in ignorePath to prevent regex injection
-      const escapedIgnorePath = ignorePath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const escapedIgnorePath = escapeRegex(ignorePath);
       const ignoreRegex = new RegExp(`(^|/)(${escapedIgnorePath})(/|$)`, 'g');
       transformedPath = transformedPath.replace(ignoreRegex, '$1$3');
     }
