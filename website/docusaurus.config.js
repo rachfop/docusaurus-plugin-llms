@@ -8,7 +8,7 @@ const config = {
   organizationName: 'rachfop',
   projectName: 'docusaurus-plugin-llms',
   onBrokenLinks: 'throw',
-  onBrokenMarkdownLinks: 'throw',
+  markdown: { hooks: { onBrokenMarkdownLinks: 'throw' } },
   i18n: { defaultLocale: 'en', locales: ['en'] },
   presets: [
     [
