@@ -53,7 +53,7 @@ export interface CustomLLMFile {
   /** Order patterns for controlling file ordering (similar to includeOrder) */
   orderPatterns?: string[];
   
-  /** Whether to include unmatched files last (default: false) */
+  /** Whether to include unmatched files last (default: true) */
   includeUnmatchedLast?: boolean;
   
   /** Version information for this LLM file */
@@ -138,7 +138,9 @@ export interface PluginOptions {
   /** Batch size for processing large document sets to prevent memory issues (default: 100) */
   processingBatchSize?: number;
 
-  /** Whether to append .md to link URLs in llms.txt per the llmstxt.org spec (default: true) */
+  /** Whether to append .md to link URLs in llms.txt per the llmstxt.org spec (default: true).
+   *  Only takes effect when `generateMarkdownFiles` is also enabled; otherwise link URLs are
+   *  left unchanged so they don't point at .md files that were never generated. */
   addMdExtension?: boolean;
 
   /** Logging level for plugin output (default: 'normal'). Options: 'quiet', 'normal', 'verbose' */
