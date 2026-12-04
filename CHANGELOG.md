@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- With `generateMarkdownFiles`, a page whose route keeps a number prefix
+  (`id: 01-setup`, served at `/docs/01-setup`) gets its Markdown copy at
+  `docs/01-setup.md`, so the copy is at the page URL with `.md` added. Number
+  prefixes are still stripped from paths that come from the source file (#103).
+- A numbered file without an explicit `id` or `slug` matches its stripped route
+  first, as Docusaurus derives it, so it no longer takes the route of another
+  doc whose explicit `id` keeps the prefix.
+
 ## [0.6.2] - 2026-11-18
 
 ### Fixed
