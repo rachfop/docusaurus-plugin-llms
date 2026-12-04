@@ -112,10 +112,10 @@ async function runAllTests() {
   );
 
   await check(
-    'The unstripped tail is matched before the stripped one',
+    'The stripped tail is matched before the unstripped one',
     ['01-intro.md'],
     ['/docs/01-intro', '/docs/intro'],
-    { '01-intro.md': '/docs/01-intro' },
+    { '01-intro.md': '/docs/intro' },
   );
 
   await check(
@@ -173,6 +173,15 @@ async function runAllTests() {
     { '01-intro.md': 'id: 01-intro\n', 'guide/02-start.md': 'id: 02-start\n' },
     ['/docs/01-intro', '/docs/guide/02-start'],
     { '01-intro.md': '/docs/01-intro.md', 'guide/02-start.md': '/docs/guide/02-start.md' },
+  );
+
+  // The 01-intro route belongs to the doc whose explicit id sets it, not to
+  // 01-intro.md, which Docusaurus serves at /docs/intro.
+  await checkCopies(
+    'A numbered file does not take the route of an explicit id',
+    { '01-intro.md': '', 'explicit.md': 'id: 01-intro\n' },
+    ['/docs/01-intro', '/docs/intro'],
+    { '01-intro.md': '/docs/intro.md', 'explicit.md': '/docs/01-intro.md' },
   );
 
   await checkCopies(
