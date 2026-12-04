@@ -432,8 +432,7 @@ export async function generateIndividualMarkdownFiles(
     const sectionFsPath = matchedSection?.path ?? docsDir;
     const sectionRouteBasePath = matchedSection?.routeBasePath ?? docsDir;
 
-    // Derive output path from the resolved page URL (already stripped of numeric
-    // prefixes like "01-" by Docusaurus). Fallback to doc.path when URL is
+    // Derive output path from the page URL. Fallback to doc.path when URL is
     // unavailable or malformed.
     let relativePath: string;
 
@@ -460,10 +459,13 @@ export async function generateIndividualMarkdownFiles(
           // Root page (slug: /) → serve as index.md
           relativePath = 'index.md';
         } else {
-          // Strip any residual numeric ordering prefixes from each segment.
-          // Docusaurus already strips them in resolved URLs, but fallback URLs
-          // constructed from the source file path may still contain them.
-          let cleanPathname = urlPathname.split('/').map(stripNumberPrefix).join('/');
+          // A matched route is the page's real URL, so a prefix still in it was
+          // kept on purpose (`id: 01-intro`). Only a URL built from the source
+          // file path may carry a stray "01-".
+          let cleanPathname =
+            doc.routeResolved === true
+              ? urlPathname
+              : urlPathname.split('/').map(stripNumberPrefix).join('/');
 
           // When not preserving directory structure, drop the leading route-base
           // segment so paths are flattened relative to the docs root — matching
