@@ -137,7 +137,7 @@ function applyMdExtension(url: string): string {
 
 /**
  * Convert an absolute URL to an origin-relative one, keeping the path (which
- * includes the site's baseUrl), query, and fragment — e.g.
+ * includes the site's baseUrl), query, and fragment, for example
  * `https://site.com/docs/page.md` → `/docs/page.md`. Non-absolute or unparseable
  * values are returned unchanged.
  */
@@ -205,7 +205,7 @@ export async function generateLLMFile(
         // The header is one line: a newline in the title would end the heading.
         const headerTitle = singleLineTitle(doc.title) || doc.title;
         const uniqueHeader = ensureUniqueIdentifier(headerTitle, usedHeaders, (counter) => {
-          // Try to make it more descriptive by adding the file path info if available
+          // Add the file path info, when available, to make the header more descriptive
           if (isNonEmptyString(doc.path) && counter === 2) {
             const pathParts = doc.path.split('/');
             const folderName = pathParts.length >= 2 ? pathParts[pathParts.length - 2] : '';
@@ -427,7 +427,7 @@ export async function generateIndividualMarkdownFiles(
       continue;
     }
 
-    // Resolve this doc's own section rather than just using the first section's docsDir.
+    // Resolve this doc's own section rather than using the first section's docsDir.
     const matchedSection = findSectionForDoc(doc, docsSections);
     const sectionFsPath = matchedSection?.path ?? docsDir;
     const sectionRouteBasePath = matchedSection?.routeBasePath ?? docsDir;
@@ -466,9 +466,9 @@ export async function generateIndividualMarkdownFiles(
             doc.routeResolved === true ? urlPathname : stripPathNumberPrefixes(urlPathname);
 
           // When not preserving directory structure, drop the leading route-base
-          // segment so paths are flattened relative to the docs root — matching
-          // buildFallbackPath and the pre-existing preserveDirectoryStructure
-          // contract (the URL pathname otherwise retains the route base).
+          // segment so paths are flattened relative to the docs root. This matches
+          // buildFallbackPath and the preserveDirectoryStructure contract (the URL
+          // pathname otherwise retains the route base).
           if (!preserveDirectoryStructure && isNonEmptyString(sectionRouteBasePath)) {
             const prefix = `${sectionRouteBasePath.replace(/^\/+|\/+$/g, '')}/`;
             if (cleanPathname.startsWith(prefix)) {
@@ -488,11 +488,11 @@ export async function generateIndividualMarkdownFiles(
           relativePath = `${cleanPathname}.md`;
         }
       } catch {
-        // Malformed URL — fall back to file path with prefix stripping
+        // Malformed URL, so fall back to the file path with prefix stripping
         relativePath = buildFallbackPath(doc.path, sectionFsPath, preserveDirectoryStructure);
       }
     } else {
-      // No URL available — fall back to file path (legacy behaviour)
+      // No URL available, so fall back to the file path (legacy behaviour)
       relativePath = buildFallbackPath(doc.path, sectionFsPath, preserveDirectoryStructure);
     }
 
@@ -984,9 +984,9 @@ export async function generateLLMFiles(
   }
   const resolveDoc = (doc: DocInfo): DocInfo => generatedBySource.get(doc.path) ?? doc;
 
-  // Only append `.md` to links when the individual markdown files are actually
-  // generated — otherwise the links point to files that don't exist and 404
-  // (issue #41). When generateMarkdownFiles is off, link to the normal routes.
+  // Only append `.md` to links when the individual markdown files are generated.
+  // Otherwise the links point to files that don't exist and return 404 (issue
+  // #41). When generateMarkdownFiles is off, link to the normal routes.
   const emitMdLinks = addMdExtension && generateMarkdownFiles;
 
   if (standardDocs) {

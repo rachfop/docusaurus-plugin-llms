@@ -65,7 +65,7 @@ export interface CustomLLMFile {
   /** Glob patterns for files to include */
   includePatterns: string[];
 
-  /** Whether to include full content (true) or just links (false) */
+  /** Whether to include full content (true) or links only (false) */
   fullContent: boolean;
 
   /** Custom title for this file (defaults to site title) */
@@ -194,8 +194,8 @@ export interface PluginOptions {
   /**
    * PascalCase JSX component names to leave untouched in the generated
    * markdown instead of stripping their tags (default: []). Use this for
-   * components whose props carry content the plugin cannot meaningfully
-   * flatten — e.g. `<PackageManagerTabs command="npm install x" />`. The
+   * components whose props carry content the plugin cannot flatten, for
+   * example `<PackageManagerTabs command="npm install x" />`. The
    * tags stay in the output; the site accepts the JSX or flattens the
    * components into plain markdown before this plugin runs.
    */

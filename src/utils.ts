@@ -34,8 +34,8 @@ const MAX_PATH_LENGTH_WINDOWS = 260;
 const MAX_PATH_LENGTH_UNIX = 4096;
 
 /**
- * Normalizes a file path by converting all backslashes to forward slashes.
- * This ensures consistent path handling across Windows and Unix systems.
+ * Normalizes a file path by converting all backslashes to forward slashes,
+ * so paths are handled the same way on Windows and Unix.
  *
  * @param filePath - The file path to normalize
  * @returns The normalized path with forward slashes
@@ -77,7 +77,7 @@ export function shortenPathIfNeeded(
     return fullPath;
   }
 
-  // Create a hash of the relative path to ensure uniqueness
+  // Create a hash of the relative path to keep it unique
   const hash = crypto.createHash('md5').update(relativePath).digest('hex').substring(0, 8);
   const shortenedPath = path.join(outputDir, `${hash}.md`);
 
@@ -276,7 +276,7 @@ export function applyPathTransformations(
   if (isNonEmptyArray(pathTransformation.ignorePaths)) {
     for (const ignorePath of pathTransformation.ignorePaths) {
       // Create a regex that matches the ignore path at the beginning, middle, or end of the path
-      // We use word boundaries to ensure we match complete path segments
+      // Word boundaries match complete path segments
       // Escape special regex characters in ignorePath to prevent regex injection
       const escapedIgnorePath = ignorePath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       // The trailing boundary is a lookahead, which leaves the slash after a
@@ -357,7 +357,7 @@ export function sanitizeForFilename(
 }
 
 /**
- * Ensure a unique identifier from a set of used identifiers
+ * Return an identifier from `baseIdentifier` that no used identifier matches
  * @param baseIdentifier - Base identifier to make unique
  * @param usedIdentifiers - Set of already used identifiers
  * @param suffix - Suffix pattern (default: number in parentheses)
@@ -507,7 +507,7 @@ export function joinSiteUrl(siteUrl: string, routePath: string): string {
         : path;
     return `${base.origin}${full}`;
   } catch {
-    // Malformed siteUrl — string-concatenate; siteUrl retains its baseUrl.
+    // Malformed siteUrl. String-concatenate; siteUrl retains its baseUrl.
     return `${siteUrl.replace(/\/+$/, '')}${path}`;
   }
 }

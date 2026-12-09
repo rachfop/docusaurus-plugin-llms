@@ -42,7 +42,7 @@ export function isNonEmptyArray<T>(value: unknown): value is T[] {
 }
 
 /**
- * Safely extract an error message from an unknown error value
+ * Extract an error message from an unknown error value
  * @param error - The error value (can be Error, string, or any other type)
  * @returns A string representation of the error
  */
@@ -55,7 +55,7 @@ export function getErrorMessage(error: unknown): string {
   }
   try {
     const stringified = JSON.stringify(error);
-    // JSON.stringify returns undefined for undefined values, handle that case
+    // JSON.stringify returns undefined for an undefined value
     return stringified !== undefined ? stringified : 'Unknown error';
   } catch {
     return 'Unknown error';
