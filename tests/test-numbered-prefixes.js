@@ -198,6 +198,14 @@ async function runAllTests() {
     { '01-intro.md': '/docs/intro.md', '02-guide/03-start.md': '/docs/guide/start.md' },
   );
 
+  // An explicit slug keeps the prefix in the route the same way an id does.
+  await checkCopies(
+    'Markdown copy keeps the numbered prefix of a slug route',
+    { 'setup.md': 'slug: 01-setup\n' },
+    ['/docs/01-setup'],
+    { 'setup.md': '/docs/01-setup.md' },
+  );
+
   for (const dir of tempDirs) fs.rmSync(dir, { recursive: true, force: true });
   console.log(`\nResults: ${passed} passed, ${failed} failed`);
   if (failed > 0) process.exit(1);
