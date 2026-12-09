@@ -784,7 +784,7 @@ export default function docusaurusPluginLLMs(
           },
         ];
 
-  // Resolved string form of docsDir for backward-compat fields
+  // The plugin context's `docsDir` field takes the first section's path.
   const resolvedDocsDir = docsSections[0].path;
 
   // Initialize logging level

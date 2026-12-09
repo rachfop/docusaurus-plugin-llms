@@ -8,10 +8,6 @@ import matter from 'gray-matter';
 import { minimatch } from 'minimatch';
 import { DocInfo, DocsSection, PluginContext } from './types';
 import { maskCodeSegments } from './content';
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 import {
   readFile,
   extractTitle,
@@ -101,9 +97,7 @@ export function resolveDocSlugPath(
 }
 
 /**
- * Optional per-file settings for `processMarkdownFile`, accepted as a final
- * options argument. Provided as an object so new settings can be added
- * without extending the (already long) positional parameter list.
+ * Optional per-file settings for `processMarkdownFile`.
  */
 export interface ProcessFileOptions {
   pathTransformation?: {
@@ -134,11 +128,7 @@ export interface ProcessFileOptions {
  * @param baseDir - Base directory
  * @param siteUrl - Base URL of the site
  * @param pathPrefix - Path prefix for URLs (e.g., 'docs' or 'blog')
- * @param opts - Optional settings; see ProcessFileOptions. Accepts the
- *               legacy positional tail (pathTransformation, excludeImports,
- *               removeDuplicateHeadings, preserveComponents, resolvedUrl,
- *               imageAssetMap, outDir, siteDir, sectionPath) for callers
- *               written before the object form existed.
+ * @param opts - Optional settings; see ProcessFileOptions
  * @returns Processed file data
  */
 export async function processMarkdownFile(
@@ -146,26 +136,8 @@ export async function processMarkdownFile(
   baseDir: string,
   siteUrl: string,
   pathPrefix: string = 'docs',
-  ...rest: unknown[]
+  opts: ProcessFileOptions = {},
 ): Promise<DocInfo | null> {
-  // Normalize the legacy positional tail into the options object.
-  let opts: ProcessFileOptions = {};
-  if (rest.length === 1 && isPlainObject(rest[0])) {
-    opts = rest[0] as ProcessFileOptions;
-  } else if (rest.length > 0) {
-    opts = {
-      pathTransformation: rest[0] as ProcessFileOptions['pathTransformation'],
-      excludeImports: rest[1] as boolean | undefined,
-      removeDuplicateHeadings: rest[2] as boolean | undefined,
-      preserveComponents: rest[3] as string[] | undefined,
-      resolvedUrl: rest[4] as string | undefined,
-      imageAssetMap: rest[5] as Map<string, string[]> | undefined,
-      outDir: rest[6] as string | undefined,
-      siteDir: rest[7] as string | undefined,
-      sectionPath: rest[8] as string | undefined,
-    };
-  }
-
   const {
     pathTransformation,
     excludeImports = false,
@@ -290,10 +262,10 @@ export async function processMarkdownFile(
       linkPath = '';
     }
 
-    // Apply path transformations to the clean link path (without pathPrefix)
+    // The transformations apply to the path without pathPrefix, which is
+    // added back at the end of this block.
     const transformedLinkPath = applyPathTransformations(linkPath, pathTransformation);
 
-    // Also apply path transformations to the pathPrefix if it's not empty
     // This removes 'docs' from the path when ignorePaths lists it
     let transformedPathPrefix = cleanPrefix;
     if (
@@ -312,13 +284,11 @@ export async function processMarkdownFile(
     fullUrl = joinSiteRelativeUrl(siteUrl, pathPart);
   }
 
-  // Extract title
   const title = extractTitle(data, resolvedContent, filePath);
 
-  // Get description from frontmatter or first paragraph
+  // The description comes from frontmatter, else from the first paragraph
+  // that reads as prose, else from the first heading.
   let description = '';
-
-  // First priority: Use frontmatter description if available
   if (isNonEmptyString(data.description)) {
     description = data.description;
   } else {
@@ -360,22 +330,20 @@ export async function processMarkdownFile(
     description = description.replace(/^(#+)\s+/gm, '');
 
     if (isNonEmptyString(data.description) && data.description.startsWith('#')) {
-      // Remove a heading marker from a frontmatter description that starts with
-      // one, as the line above already did for a body description.
+      // The replace above starts at the beginning of any line. A frontmatter
+      // description is one value, so strip the marker from its first character
+      // only.
       description = description.replace(/^#+\s+/, '');
     }
 
-    // Validate that the description doesn't contain markdown headings
     if (description.match(/^#+\s+/m)) {
       logger.warn(`Warning: Description for "${title}" may still contain heading markers`);
     }
 
-    // Warn if the description contains HTML tags
     if (/<[^>]+>/g.test(description)) {
       logger.warn(`Warning: Description for "${title}" contains HTML tags`);
     }
 
-    // Warn if the description is very long
     if (description.length > 500) {
       logger.warn(
         `Warning: Description for "${title}" is very long (${description.length} characters)`,
