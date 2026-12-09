@@ -654,8 +654,9 @@ async function resolveDocumentUrl(
   const collapsed = collapseMatchingTrailingSegment(tail);
   // Docusaurus strips number prefixes from a filename-derived ID, so the
   // stripped tails come first: a raw `01-intro` route can belong to another
-  // doc whose explicit id is `01-intro`. The raw tails remain for sites that
-  // turn number-prefix parsing off.
+  // doc whose explicit id is `01-intro`. The raw tails come last: a route that
+  // keeps the prefix (`/docs/01-intro` with no `/docs/intro` route) is matched
+  // only by the unstripped tail.
   tails.add(stripPathNumberPrefixes(tail));
   // A number-prefixed file named after its folder (02-api/02-api.md) routes
   // at the stripped folder name.

@@ -68,22 +68,9 @@ async function markdownCopies(files, routesPaths) {
   );
 }
 
-async function checkCopies(name, files, routesPaths, expected) {
-  const actual = await markdownCopies(files, routesPaths);
-  const ok = Object.entries(expected).every(([file, link]) => actual[file] === link);
-  if (ok) {
-    console.log(`  ✅ PASS: ${name}`);
-    passed++;
-  } else {
-    console.log(`  ❌ FAIL: ${name}`);
-    console.log(`     expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-    failed++;
-  }
-}
-
-async function check(name, files, routesPaths, expected) {
-  const actual = await resolveUrls(files, routesPaths);
-  const ok = Object.entries(expected).every(([file, url]) => actual[file] === url);
+async function check(name, files, routesPaths, expected, run = resolveUrls) {
+  const actual = await run(files, routesPaths);
+  const ok = Object.entries(expected).every(([file, result]) => actual[file] === result);
   if (ok) {
     console.log(`  ✅ PASS: ${name}`);
     passed++;
@@ -168,42 +155,47 @@ async function runAllTests() {
   // Docusaurus keeps a number prefix in the route when an explicit id sets it
   // (`id: 01-intro`). The copy must keep it too, because an agent appends .md
   // to the page URL.
-  await checkCopies(
+  await check(
     'Markdown copy keeps the numbered prefix of a matched route',
     { '01-intro.md': 'id: 01-intro\n', 'guide/02-start.md': 'id: 02-start\n' },
     ['/docs/01-intro', '/docs/guide/02-start'],
     { '01-intro.md': '/docs/01-intro.md', 'guide/02-start.md': '/docs/guide/02-start.md' },
+    markdownCopies,
   );
 
   // The 01-intro route belongs to the doc whose explicit id sets it, not to
   // 01-intro.md, which Docusaurus serves at /docs/intro.
-  await checkCopies(
+  await check(
     'A numbered file does not take the route of an explicit id',
     { '01-intro.md': '', 'explicit.md': 'id: 01-intro\n' },
     ['/docs/01-intro', '/docs/intro'],
     { '01-intro.md': '/docs/intro.md', 'explicit.md': '/docs/01-intro.md' },
+    markdownCopies,
   );
 
-  await checkCopies(
+  await check(
     'Markdown copy strips numbered prefixes from a route derived from the file path',
     ['01-intro.md', '02-guide/03-start.md'],
     [],
     { '01-intro.md': '/docs/intro.md', '02-guide/03-start.md': '/docs/guide/start.md' },
+    markdownCopies,
   );
 
-  await checkCopies(
+  await check(
     'Markdown copy follows a matched route that strips the numbered prefix',
     ['01-intro.md', '02-guide/03-start.md'],
     ['/docs/intro', '/docs/guide/start'],
     { '01-intro.md': '/docs/intro.md', '02-guide/03-start.md': '/docs/guide/start.md' },
+    markdownCopies,
   );
 
   // An explicit slug keeps the prefix in the route the same way an id does.
-  await checkCopies(
+  await check(
     'Markdown copy keeps the numbered prefix of a slug route',
     { 'setup.md': 'slug: 01-setup\n' },
     ['/docs/01-setup'],
     { 'setup.md': '/docs/01-setup.md' },
+    markdownCopies,
   );
 
   for (const dir of tempDirs) fs.rmSync(dir, { recursive: true, force: true });

@@ -77,11 +77,15 @@ const testCases = [
 // Numeric prefix stripping tests
 //
 // These use realistic Docusaurus URLs (no .md extension, numeric prefixes
-// already stripped by routing OR present in fallback paths).
+// stripped by routing, or still present in a URL with no resolved route and in
+// fallback paths).
+//
+// A doc without `routeResolved` set takes the generator's non-processor
+// branch, which strips prefixes from a URL that still carries them.
 //
 const numericPrefixTestCases = [
   {
-    name: 'Strips numeric prefix from URL-derived path',
+    name: 'Strips numeric prefix from a URL with no resolved route',
     doc: {
       title: 'Getting Started',
       path: 'docs/01-introduction/01-getting-started.md',
