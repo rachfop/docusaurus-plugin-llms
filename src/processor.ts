@@ -647,17 +647,21 @@ async function resolveDocumentUrl(
   }
 
   // Fall back to the filename-derived tail heuristic: build candidate tails
-  // (blog date path, original, directory-collapsed, numbered-prefix-stripped)
+  // (blog date path, numbered-prefix-stripped, original, directory-collapsed)
   // and suffix-match.
   const tails = new Set<string>();
   if (isBlogFile) tails.add(getBlogFileRoutePath(sectionRelative));
-  tails.add(tail);
   const collapsed = collapseMatchingTrailingSegment(tail);
-  tails.add(collapsed);
+  // Docusaurus strips number prefixes from a filename-derived ID, so the
+  // stripped tails come first: a raw `01-intro` route can belong to another
+  // doc whose explicit id is `01-intro`. The raw tails remain for sites that
+  // turn number-prefix parsing off.
   tails.add(stripPathNumberPrefixes(tail));
   // A number-prefixed file named after its folder (02-api/02-api.md) routes
   // at the stripped folder name.
   tails.add(stripPathNumberPrefixes(collapsed));
+  tails.add(tail);
+  tails.add(collapsed);
   tails.delete('');
 
   for (const routes of routeLists) {
