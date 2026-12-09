@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the plugin's own dependency tree. The fix for GHSA-c859-jr93-m5j4 starts at
   `minimatch` 11.0.8, which requires Node 20 or later, so the plugin requires
   `node >=20.0`. Docusaurus 3.9 and later require the same version. `0.6.x`
-  keeps `node >=18.0` and the two advisories (#102).
+  keeps `node >=18.0` and all three advisories (#102).
 
 ### Fixed
 
