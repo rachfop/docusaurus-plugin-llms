@@ -21,7 +21,7 @@ import {
   isDefined,
   getSiteBasePath,
   stripSiteBasePath,
-  stripNumberPrefix,
+  stripPathNumberPrefixes,
   isPathInside,
   joinSiteRelativeUrl,
   encodeUrlPathSegments,
@@ -324,7 +324,7 @@ function buildFallbackPath(
   }
 
   // Strip numeric ordering prefixes (e.g. "01-intro" → "intro") from each segment
-  rel = rel.split('/').map(stripNumberPrefix).join('/');
+  rel = stripPathNumberPrefixes(rel);
 
   return rel;
 }
@@ -460,12 +460,10 @@ export async function generateIndividualMarkdownFiles(
           relativePath = 'index.md';
         } else {
           // A matched route is the page's real URL, so a prefix still in it was
-          // kept on purpose (`id: 01-intro`). Only a URL built from the source
-          // file path may carry a stray "01-".
+          // kept on purpose (`id: 01-intro`). Any other URL may still carry the
+          // file's "01-", so the plugin strips its prefixes.
           let cleanPathname =
-            doc.routeResolved === true
-              ? urlPathname
-              : urlPathname.split('/').map(stripNumberPrefix).join('/');
+            doc.routeResolved === true ? urlPathname : stripPathNumberPrefixes(urlPathname);
 
           // When not preserving directory structure, drop the leading route-base
           // segment so paths are flattened relative to the docs root — matching
