@@ -1,6 +1,6 @@
 {
   "name": "docusaurus-plugin-llms",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "description": "Docusaurus plugin for generating LLM-friendly documentation following the llmstxt.org standard",
   "keywords": [
     "documentation",
@@ -45,13 +45,12 @@
   },
   "dependencies": {
     "gray-matter": "4.0.3",
-    "minimatch": "9.0.3",
-    "yaml": "2.8.1"
+    "minimatch": "^11.0.12",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@docusaurus/types": "3.0.0",
     "@types/js-yaml": "4.0.9",
-    "@types/minimatch": "5.1.2",
     "@types/node": "20.6.0",
     "oxfmt": "0.71.0",
     "oxlint": "1.86.0",
@@ -64,7 +63,7 @@
     "shell-quote": "1.9.0"
   },
   "engines": {
-    "node": ">=18.0"
+    "node": ">=20.0"
   },
   "email": "prachford@icloud.com"
 }

@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node-version: [18, 20, 22]
+        node-version: [20, 22]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,7 +23,8 @@ jobs:
       - run: npm run test:integration
 
   # oxlint and oxfmt need Node ^20.19 || >=22.12, so they run once on 22
-  # rather than in the test matrix, which still covers Node 18 for users.
+  # rather than in the test matrix, whose lowest version is the plugin's
+  # Node requirement (`engines.node` in package.json).
   lint:
     runs-on: ubuntu-latest
     steps:
