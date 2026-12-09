@@ -1,11 +1,13 @@
 /**
  * @fileoverview Docusaurus plugin that generates LLM-friendly documentation following the llmstxt.org standard.
  *
- * This plugin creates two files:
- * - llms.txt: Contains links to all sections of documentation
- * - llms-full.txt: Contains all documentation content in a single file
+ * After a production build, the plugin reads the Markdown files in the docs
+ * directory and, when `includeBlog` is set, the blog directory. It writes:
+ * - llms.txt: links to the documentation pages it collected
+ * - llms-full.txt: the content of those pages in a single file
  *
- * The plugin runs during the Docusaurus build process and scans all Markdown files in the docs directory.
+ * Options add custom LLM files, one Markdown file per page, and a set of files
+ * per documentation version.
  */
 
 import * as path from 'path';
