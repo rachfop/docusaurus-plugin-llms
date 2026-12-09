@@ -197,7 +197,7 @@ function validateCustomLLMFiles(customLLMFiles: unknown, label: string): void {
 }
 
 /**
- * Validates plugin options to ensure they conform to expected types and constraints
+ * Check plugin options against the expected types and constraints
  * @param options - Plugin options to validate
  * @throws Error if any option is invalid
  */
@@ -626,7 +626,7 @@ function detectVersions(
         versionedIds = parsed.filter((id): id is string => typeof id === 'string');
       }
     } catch {
-      // No versions.json — only the current (unversioned) docs exist.
+      // No versions.json, so only the current (unversioned) docs exist.
     }
   }
 

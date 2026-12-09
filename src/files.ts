@@ -11,8 +11,8 @@ import * as path from 'path';
  * @param data - Content to write
  */
 export async function writeFile(filePath: string, data: string): Promise<void> {
-  // Ensure the parent directory exists so version-scoped outputs (e.g.
-  // stable/llms.txt) can be written even when the subdirectory is new.
+  // Create the parent directory so version-scoped outputs (for example
+  // stable/llms.txt) can be written when the subdirectory is new.
   await fs.mkdir(path.dirname(filePath), { recursive: true });
   return fs.writeFile(filePath, data, 'utf8');
 }

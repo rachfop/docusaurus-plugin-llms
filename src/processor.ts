@@ -71,7 +71,8 @@ export function isCategoryIndexDoc(sectionRelativePath: string): boolean {
  * The route a doc's frontmatter `slug` or `id` gives it, relative to its docs
  * section's routeBasePath, following Docusaurus's `getSlug`: an absolute slug
  * is used as written; a relative slug, or an `id`, resolves against the file's
- * directory with number prefixes stripped. A category index ignores `id`.
+ * directory. The plugin strips number prefixes from the directory's segments,
+ * not from the slug or `id` itself. A category index ignores `id`.
  * @param sectionRelativePath - The doc's path relative to its docs directory
  * @param slug - Frontmatter slug
  * @param id - Frontmatter id
@@ -204,7 +205,7 @@ export async function processMarkdownFile(
   data.description = coerceFrontMatterString(data.description);
 
   // Validate and clean empty frontmatter fields
-  // Empty strings should be treated as undefined to allow fallback logic
+  // Empty strings become undefined, so the fallback logic applies
   if (data.title !== undefined && !isNonEmptyString(data.title)) {
     logger.warn(`Empty title in frontmatter for ${filePath}. Using fallback.`);
     data.title = undefined;
@@ -282,7 +283,7 @@ export async function processMarkdownFile(
     const cleanPrefix = pathPrefix ? pathPrefix.replace(/\/+$/, '') : pathPrefix;
 
     // linkPath might include the pathPrefix (e.g., "docs/api/core")
-    // We need to remove the pathPrefix before applying transformations, then add it back later
+    // Remove the pathPrefix before applying transformations, then add it back later
     if (cleanPrefix && linkPath.startsWith(`${cleanPrefix}/`)) {
       linkPath = linkPath.substring(`${cleanPrefix}/`.length);
     } else if (cleanPrefix && linkPath === cleanPrefix) {
@@ -293,7 +294,7 @@ export async function processMarkdownFile(
     const transformedLinkPath = applyPathTransformations(linkPath, pathTransformation);
 
     // Also apply path transformations to the pathPrefix if it's not empty
-    // This allows removing 'docs' from the path when specified in ignorePaths
+    // This removes 'docs' from the path when ignorePaths lists it
     let transformedPathPrefix = cleanPrefix;
     if (
       cleanPrefix &&
@@ -302,7 +303,7 @@ export async function processMarkdownFile(
       transformedPathPrefix = '';
     }
 
-    // Ensure path segments are URL-safe (already-encoded segments are kept)
+    // Make each path segment URL-safe (already-encoded segments are kept)
     const encodedLinkPath = encodeUrlPathSegments(transformedLinkPath);
 
     // pathPart is relative to the baseUrl, which is always prepended: its
@@ -324,7 +325,7 @@ export async function processMarkdownFile(
     // Second priority: Find the first non-heading paragraph. Fences are masked
     // so a blank line inside a code sample cannot split it into fragments that
     // read as paragraphs; each candidate is restored before it is tested, so a
-    // paragraph merely starting with an inline code span still counts as prose.
+    // paragraph that starts with an inline code span still counts as prose.
     const { masked: maskedBody, restore: restoreBody } = maskCodeSegments(resolvedContent);
     const paragraphs = maskedBody.split('\n\n');
     for (const para of paragraphs) {
@@ -353,23 +354,16 @@ export async function processMarkdownFile(
     }
   }
 
-  // Only remove heading markers at the beginning of descriptions or lines
-  // This preserves # characters that are part of the content
+  // Remove a heading marker only at the beginning of a line. A `#` elsewhere is
+  // content, such as an inline hashtag.
   if (isNonEmptyString(description)) {
-    // Original approach had issues with hashtags inside content
-    // Fix: Only remove # symbols at the beginning of lines or description
-    // that are followed by a space (actual heading markers)
     description = description.replace(/^(#+)\s+/gm, '');
 
-    // Special handling for description frontmatter with heading markers
     if (isNonEmptyString(data.description) && data.description.startsWith('#')) {
-      // If the description in frontmatter starts with a heading marker,
-      // we should preserve it in the extracted description
+      // Remove a heading marker from a frontmatter description that starts with
+      // one, as the line above already did for a body description.
       description = description.replace(/^#+\s+/, '');
     }
-
-    // Preserve inline hashtags (not heading markers)
-    // We don't want to treat hashtags in the middle of content as headings
 
     // Validate that the description doesn't contain markdown headings
     if (description.match(/^#+\s+/m)) {
@@ -464,7 +458,7 @@ function scopeRoutesToVersion(
 /**
  * Find the best matching route for a given path tail using suffix matching.
  * This avoids needing to know about version prefixes, baseUrl, or other
- * routing details — any route ending with the tail is a match.
+ * routing details. Any route ending with the tail is a match.
  * When multiple routes match, the shortest is preferred (typically the
  * stable/non-versioned route over a versioned one like /nightly/...).
  */
@@ -503,13 +497,14 @@ function collapseMatchingTrailingSegment(urlPath: string): string {
  * Docusaurus's resolved routes using suffix matching.
  *
  * An explicit `slug`/`id` in frontmatter is authoritative and is consulted
- * first (e.g. python_to_mojo.mdx with id: python-to-mojo, or `slug: "/"` for a
+ * first (for example python_to_mojo.mdx with id: python-to-mojo, or `slug: "/"` for a
  * section root page). Only when no such override resolves does it fall back to
  * a filename-based heuristic: strip the docsDir prefix and file extension to
- * get a "tail" (e.g. "manual/get-started"), then find any route ending with
- * that tail. The heuristic naturally handles version prefixes (/nightly/...),
- * custom baseUrl, and routeBasePath, but is a suffix-match guess — hence
- * frontmatter takes precedence to avoid coincidental cross-file collisions.
+ * get a "tail" (for example "manual/get-started"), then find any route
+ * ending with that tail. The heuristic handles version prefixes (/nightly/...),
+ * custom baseUrl, and routeBasePath. It is a suffix-match guess, so
+ * frontmatter takes precedence over it, and a route is not taken by
+ * coincidence from another file.
  */
 async function resolveDocumentUrl(
   filePath: string,
@@ -619,7 +614,7 @@ async function resolveDocumentUrl(
     const slug = coerceFrontMatterString(data.slug);
     const id = coerceFrontMatterString(data.id);
 
-    // Root slug (slug: "/") — the page is at the root of its section.
+    // A root slug (slug: "/") puts the page at the root of its section.
     if (isNonEmptyString(slug) && /^\/+$/.test(slug.trim())) {
       return findRootRoute() ?? sectionBase;
     }

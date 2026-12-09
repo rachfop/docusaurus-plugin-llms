@@ -57,7 +57,7 @@ plugins: [
 ];
 ```
 
-Each version writes `llms.txt` (and any `customLLMFiles`) under `<path>/`, so this example produces `/llms.txt` and `/stable/llms.txt`. The `stable` files link to `/stable/...` URLs, and the root version's links stay at the root.
+Each version writes `llms.txt` (and any `customLLMFiles`) under `<path>/`, so this configuration produces `/llms.txt` and `/stable/llms.txt`. The `stable` files link to `/stable/...` URLs, and the root version's links stay at the root.
 
 The array must contain at least one version, every `name` must be unique, and no two versions may resolve to the same `path`. The plugin throws a configuration error at build time if any of these constraints is violated.
 

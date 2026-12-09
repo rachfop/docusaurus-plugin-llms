@@ -33,7 +33,7 @@ export async function buildImageAssetMap(outDir: string): Promise<Map<string, st
   try {
     entries = await fs.readdir(imagesDir, { withFileTypes: true });
   } catch {
-    return map; // Directory doesn't exist — no images
+    return map; // Directory doesn't exist, so there are no images
   }
 
   // Match `{original-name}-{16..64 hex chars}.{ext}` produced by webpack/Rspack
@@ -43,7 +43,7 @@ export async function buildImageAssetMap(outDir: string): Promise<Map<string, st
     if (!entry.isFile()) continue;
     const name = entry.name;
     const m = name.match(hashSuffixRe);
-    // key = original filename without the hash suffix, e.g. "diagram.png"
+    // key = original filename without the hash suffix, for example "diagram.png"
     const key = m ? `${m[1]}${m[3]}` : name;
 
     const assetPath = `/assets/images/${name}`;
@@ -195,7 +195,7 @@ export async function rewriteRelativeImageUrls(
     if (candidates.length === 1) {
       assetPath = candidates[0];
     } else if (candidates.length > 1) {
-      // Multiple files with same basename — byte-compare to find the right one
+      // Multiple files share a basename. Byte-compare to find the right one
       const absSource = toSourceFile(relPath);
       try {
         const srcBytes = await fs.readFile(absSource);
@@ -207,11 +207,11 @@ export async function rewriteRelativeImageUrls(
               break;
             }
           } catch {
-            /* candidate unreadable — skip */
+            /* candidate unreadable, skip */
           }
         }
       } catch {
-        /* source unreadable — keep original */
+        /* source unreadable, keep original */
       }
     }
 

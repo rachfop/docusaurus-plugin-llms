@@ -89,7 +89,7 @@ To enable it:
 
 ## Preserving component tags (`preserveComponents`)
 
-`preserveComponents` is a `string[]` (default `[]`). By default the plugin strips every MDX/JSX component tag (PascalCase elements) and keeps only the inner text. Some components carry the page content in their props, such as a swizzled `<PackageManagerTabs>` that renders install commands or a custom `<ModelDownload>` that renders download steps. Stripping those tags removes that content. List the component names, and the plugin keeps their tags and props as written:
+`preserveComponents` is a `string[]` (default `[]`). By default the plugin strips every MDX/JSX component tag (PascalCase elements) and keeps only the inner text. Some components carry the page content in their props, such as a swizzled `<PackageManagerTabs>` that renders install commands or a custom `<ModelDownload>` that renders download steps. The plugin's stripping of those tags removes that content. List the component names, and the plugin keeps their tags and props as written:
 
 ```js
 module.exports = {
@@ -114,7 +114,7 @@ The generated output keeps the tag, including the `command` prop the component r
 
 Two special cases run regardless of this option:
 
-- `<TabItem>` is never preserved as a raw tag. Instead, its `label` (or `value` when no label is set) is emitted as a bold line before the tab body, so a tabbed section becomes a sequence of bold tab labels, each followed by that tab's content.
+- `<TabItem>` is not preserved as a raw tag unless it is listed in `preserveComponents`. Otherwise its `label` (or `value` when no label is set) is emitted as a bold line before the tab body, so a tabbed section becomes a sequence of bold tab labels, each followed by that tab's content.
 - Tags inside fenced code blocks or inline code spans are never touched by any cleaning step, including this one.
 
 ## Choose cleaning options by content type
@@ -158,7 +158,7 @@ becomes an absolute URL pointing at the hashed file:
 ![Architecture diagram](https://yoursite.com/assets/images/arch-1a2b3c4d5e6f7890.png)
 ```
 
-To enable it, typically alongside `generateMarkdownFiles`:
+To enable it:
 
 ```js
 module.exports = {

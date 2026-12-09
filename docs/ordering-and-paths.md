@@ -12,7 +12,7 @@ For the full option list, see [configuration options](./configuration.md). For p
 
 By default the plugin writes documents in the order it finds them. To set the order, set `includeOrder` (type `string[]`, default `[]`) to an array of glob patterns. The plugin walks the patterns in order, and for each pattern it appends every matching file that hasn't already been placed. A file is emitted once, under the first pattern it matches, so earlier patterns win.
 
-This example groups documents into sections that appear in the listed order:
+Set `includeOrder` to group documents into sections that appear in the listed order:
 
 ```js
 {

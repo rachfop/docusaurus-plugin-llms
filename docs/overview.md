@@ -61,7 +61,7 @@ The title comes from the front matter `title`, then the first `#` heading, then 
 The description comes from the first of these that exists:
 
 1. The front matter `description`.
-2. The first prose paragraph. Code blocks, tables, admonitions, JSX or HTML elements, images, and `import`/`export` lines are skipped.
+2. The first prose paragraph. The plugin skips code blocks, tables, admonitions, JSX or HTML elements, images, and `import`/`export` lines.
 3. The text of the first heading.
 
 `llms.txt` shows the first line of the description, truncated to 150 characters. For a summary you control, set `description` in each page's front matter:

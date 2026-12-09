@@ -3,8 +3,8 @@
  * (packages/docusaurus-plugin-content-docs/src/numberPrefix.ts), so generated
  * file paths and route-matching tails use the same clean names Docusaurus
  * itself produces. Both the URL-path deriver (generator) and the route matcher
- * (processor) must strip prefixes identically, so this lives in one place —
- * two copies would silently drift the next time a Docusaurus edge case lands.
+ * (processor) must strip prefixes identically, so this lives in one place. Two
+ * copies would silently drift the next time a Docusaurus edge case lands.
  *
  * The separator between the number and the rest of the name is one-or-more of
  * `-`, `_`, `.` (so a compound prefix like "03--1.6.X" resolves to "1.6.X", not

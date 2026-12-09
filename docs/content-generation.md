@@ -177,7 +177,7 @@ Each post links to the route Docusaurus builds for it:
 
 ## How partials are resolved
 
-The plugin supports [Docusaurus partials](https://docusaurus.io/docs/markdown-features/react#importing-markdown), the reusable MDX files imported into other documents. Partials are handled with no extra configuration:
+The plugin supports [Docusaurus partials](https://docusaurus.io/docs/markdown-features/react#importing-markdown), the reusable MDX files imported into other documents. The plugin handles partials with no extra configuration:
 
 - Files whose name starts with an underscore (for example `_shared-config.mdx`) are partials. The plugin skips them when it collects pages, so they appear only where another page imports them.
 - Every import of a `.md` or `.mdx` file is resolved, and the imported content is inlined into the importing document before it's processed.

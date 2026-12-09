@@ -115,7 +115,7 @@ The plugin derives each output path from the document's resolved information, in
 
 1. **Front matter `slug`**: if the document sets a `slug`, it becomes the output path. A slug containing `/` creates the matching directory structure; a slug without `/` replaces only the filename.
 2. **Front matter `id`**: if there's no `slug` but there is an `id`, it's used the same way.
-3. **Resolved page URL**: otherwise the path comes from the document's built URL (or its source file path if the URL isn't available). When the URL is a route Docusaurus built, it is used as written, so a prefix that the route keeps stays in the filename: a doc with `id: 01-setup` is served at `/docs/01-setup`, so its file is `docs/01-setup.md`. When the path comes from the source file instead, numeric ordering prefixes like `01-` are stripped from each path segment. A directory index (`index.md`, `README.md`, or a `<folder>/<folder>.md` file, in any letter case) takes its directory's URL: `docs/guide/README.md` is served at `/docs/guide/`, so its file is `docs/guide.md`.
+3. **Resolved page URL**: otherwise the path comes from the document's built URL, or from its source file path when the URL isn't available. A route Docusaurus built is used as written, so a prefix that the route keeps stays in the filename. A doc with `id: 01-setup` is served at `/docs/01-setup`, so its file is `docs/01-setup.md`. When the path comes from the source file, the plugin strips numeric ordering prefixes such as `01-` from each path segment. A directory index (`index.md`, `README.md`, or a `<folder>/<folder>.md` file, in any letter case) takes its directory's URL. `docs/guide/README.md` is served at `/docs/guide/`, so its file is `docs/guide.md`.
 4. **Sanitized title**: when the path would otherwise be empty, the document title is turned into a filename (lowercased, unsafe characters and whitespace replaced with `-`).
 
 When two documents would get the same path, the plugin appends a counter (`config-2.md`, `config-3.md`, and so on). A page whose URL is the site root is written as `index.md`.
@@ -134,7 +134,7 @@ Every generated file is built from the document's title, description, and proces
 
 Links between docs use each target page's generated Markdown URL. For example, `[Child](./child.md)` in `docs/section/index.md` becomes `[Child](https://yoursite.com/docs/section/child.md)`. With `generateMarkdownFiles` enabled, the plugin applies the same rewriting to `llms-full.txt` and full-content custom files. With [`useRelativeUrls`](./ordering-and-paths.md#relative-links) set to `true`, the link is `/docs/section/child.md`.
 
-If you list keys in `keepFrontMatter`, the plugin writes a YAML front matter block at the top of each file containing only those keys. `keepFrontMatter` is a `string[]` that defaults to `[]`, and it only takes effect when `generateMarkdownFiles` is enabled. Keys you don't list are dropped.
+If you list keys in `keepFrontMatter`, the plugin writes a YAML front matter block at the top of each file. The block holds only the keys you list; keys you leave out are dropped. `keepFrontMatter` is a `string[]` that defaults to `[]`, and it only takes effect when `generateMarkdownFiles` is enabled.
 
 ## Example generated file
 

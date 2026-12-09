@@ -15,8 +15,8 @@ let maskCounter = 0;
 
 /**
  * Mask fenced code blocks (``` / ~~~) and inline code spans with opaque
- * placeholder tokens so that content transforms — HTML/JSX stripping, import
- * removal, image-URL rewriting, heading detection — never alter code samples.
+ * placeholder tokens so that content transforms (HTML/JSX stripping, import
+ * removal, image-URL rewriting, heading detection) never alter code samples.
  * Returns the masked string plus a `restore()` that swaps the code back in.
  */
 export function maskCodeSegments(content: string): {
@@ -81,7 +81,7 @@ export function maskCodeSegments(content: string): {
     (_match, lead, block) => `${lead}${store(restore(block))}`,
   );
 
-  // Then inline code spans (`code`, ``co`de``) — a span never crosses a line.
+  // Then inline code spans (`code`, ``co`de``). A span never crosses a line.
   masked = masked.replace(/(`+)(?:(?!\1)[^\n])+?\1/g, (m) => store(m));
 
   return { masked, restore };
@@ -103,9 +103,10 @@ export function extractTitle(data: any, content: string, filePath: string): stri
     return data.title;
   }
 
-  // Then try first heading — but ignore `#` lines inside code blocks (e.g. a
-  // shell/python comment), which are not document titles. Restore any inline
-  // code in the matched heading so the title isn't left with placeholder tokens.
+  // Then try the first heading, and ignore `#` lines inside code blocks (for
+  // example a shell or Python comment), which are not document titles. Restore
+  // any inline code in the matched heading so the title isn't left with
+  // placeholder tokens.
   const { masked, restore } = maskCodeSegments(content);
   const headingMatch = masked.match(/^#\s+(.*)/m);
   if (isNonEmptyString(headingMatch?.[1])) {
@@ -210,9 +211,9 @@ export async function resolvePartialImports(
     const importPath = match[3];
 
     // The regex only matches .mdx/.md specifiers, so React/component imports
-    // are never collected. Any markdown import — partial or whole page body —
-    // is inlined (#65: the previous '_'/'/partials/' gate silently dropped
-    // page bodies imported as normally-named .mdx components).
+    // are never collected. Any markdown import, partial or whole page body,
+    // is inlined, whatever the file is named (#65: page bodies imported as
+    // normally-named .mdx components count too).
     imports.set(componentName, { importPath, statement: match[0] });
   }
 
@@ -225,8 +226,8 @@ export async function resolvePartialImports(
   for (const [componentName, { importPath, statement }] of imports) {
     try {
       // Resolve the partial file path relative to the current file, against
-      // the site directory for '@site/' alias imports, or — for other
-      // webpack-style aliases like '@global/components/x.mdx' — against the
+      // the site directory for '@site/' alias imports, or, for other
+      // webpack-style aliases like '@global/components/x.mdx', against the
       // site directory using the convention that an alias points at a
       // top-level site directory (#65).
       const dir = path.dirname(filePath);
@@ -305,9 +306,9 @@ export async function resolvePartialImports(
         stripImportStatements(maskedPartial).replace(/\n{3,}/g, '\n\n'),
       ).trim();
       // Function form: a string replacement would interpret `$` sequences
-      // ($&, $1, $$, $' ...) in the partial's content — corrupting shell
-      // samples like `echo $1` or `kill $$` that are extremely common in
-      // documentation code blocks.
+      // ($&, $1, $$, $' ...) in the partial's content, which would corrupt
+      // shell samples like `echo $1` or `kill $$`, common in documentation
+      // code blocks.
       resolved = resolved.replace(jsxRegex, (_tag, children?: string) =>
         park(
           isDefined(children) && partialInlined.includes('{props.children}')
@@ -523,8 +524,8 @@ export function cleanMarkdownContent(
   });
 
   // Remove MDX/JSX component tags (PascalCase element names such as <Tabs>,
-  // <TabItem>, <Admonition>), keeping their inner text content — except for
-  // components the site explicitly opted out of via preserveComponents,
+  // <TabItem>, <Admonition>), keeping their inner text content,
+  // except for components listed in preserveComponents,
   // whose tags are left untouched in the output.
   const jsxTag = new RegExp(`<(/?)([A-Z][A-Za-z0-9.]*)\\b((?:${TAG_ATTRS}))(/?)>`, 'g');
   cleaned = cleaned.replace(jsxTag, (tag, slash, name, attrs) => {
@@ -533,7 +534,7 @@ export function cleanMarkdownContent(
     return '';
   });
 
-  // Remove redundant content that just repeats the heading (if requested)
+  // Remove a line that repeats the heading text (if requested)
   if (removeDuplicateHeadings) {
     // Split content into lines and process line by line
     const lines = cleaned.split('\n');
@@ -558,13 +559,13 @@ export function cleanMarkdownContent(
           i++;
         }
 
-        // Check if the next non-empty line just repeats the heading text
-        // but is NOT itself a heading (to avoid removing valid headings of different levels)
+        // Check whether the next non-empty line repeats the heading text and is
+        // not a heading, which would be a valid heading of a different level
         if (i < lines.length) {
           const nextLine = lines[i].trim();
           const nextLineIsHeading = /^\s*#+\s+/.test(nextLine);
 
-          // Only remove if it exactly matches the heading text AND is not a heading itself
+          // Remove the line only when it matches the heading text and is not a heading
           if (nextLine === headingText && !nextLineIsHeading) {
             // Skip this redundant line
             i++;
@@ -642,7 +643,7 @@ ${content}`.trim() + '\n';
 }
 
 /**
- * Strip a paragraph line that exactly matches `description` — used when a
+ * Strip a paragraph block that matches `description` exactly. It runs when a
  * generated file already emits the description as a blockquote header, so a
  * body paragraph identical to it is not emitted twice. Comparison is
  * line-by-line with code fences skipped, so inline code stays literal: a
@@ -701,7 +702,7 @@ export function stripDuplicateDescriptionParagraph(content: string, description:
  * Demote every markdown heading by one level (H1 -> H2, H2 -> H3, ...), leaving
  * code fences and inline code untouched. Used when a document is embedded
  * under a parent heading (llms-full.txt), so the document's own structure
- * stays nested under the parent instead of colliding with it.
+ * stays nested under the parent and does not collide with it.
  */
 export function demoteHeadings(content: string): string {
   const { masked, restore } = maskCodeSegments(content);
@@ -710,7 +711,7 @@ export function demoteHeadings(content: string): string {
 }
 
 /**
- * Strip a leading heading line when its text matches `title` exactly — used
+ * Strip a leading heading line when its text matches `title` exactly. It runs
  * when a generated file already emits `# {title}` as its header, so the body's
  * own identical H1 is not emitted twice. Code fences are masked first, so a
  * sample beginning with the same heading is left as written.
