@@ -6,7 +6,7 @@ description: Install docusaurus-plugin-llms, register it in docusaurus.config.js
 
 Install the package, register it in `docusaurus.config.js`, and run a production build to generate `llms.txt` and `llms-full.txt`.
 
-The plugin requires Node 20 or later. Sites on Node 18 stay on `0.6.x`.
+The plugin requires Node 20 or later. Node 18 sites can install `0.6.x`, which pins `minimatch` and `yaml` to releases with published advisories.
 
 ## Install the package
 

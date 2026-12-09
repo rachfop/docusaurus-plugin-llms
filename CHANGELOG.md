@@ -11,9 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `minimatch` moves from `9.0.3` to `^11.0.12` and `yaml` from `2.8.1` to `^2.9.1`,
   which clears GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 and GHSA-48c2-rrv3-qjmp from
-  the plugin's own dependency tree. `minimatch` 11 requires Node 20 or later,
-  so the plugin now requires `node >=20.0`. Docusaurus 3.9 and later require the
-  same. Sites on Node 18 stay on `0.6.x` (#102).
+  the plugin's own dependency tree. The fix for GHSA-c859-jr93-m5j4 starts at
+  `minimatch` 11.0.8, which requires Node 20 or later, so the plugin requires
+  `node >=20.0`. Docusaurus 3.9 and later require the same version. `0.6.x`
+  keeps `node >=18.0` and the two advisories (#102).
 
 ### Fixed
 
