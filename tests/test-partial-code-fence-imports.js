@@ -93,14 +93,7 @@ async function runTest() {
       path.join(siteDir, 'docs'),
       'https://example.com',
       'docs',
-      undefined,
-      true, // excludeImports
-      false, // removeDuplicateHeadings
-      [], // preserveComponents
-      undefined, // resolvedUrl
-      undefined, // imageAssetMap
-      undefined, // outDir
-      siteDir, // siteDir — used to resolve @site/ imports
+      { excludeImports: true, siteDir },
     );
 
     let allTestsPassed = true;

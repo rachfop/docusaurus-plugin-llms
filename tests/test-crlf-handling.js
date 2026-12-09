@@ -52,14 +52,10 @@ async function run() {
     ].join('\r\n');
     fs.writeFileSync(docPath, raw);
 
-    const result = await processMarkdownFile(
-      docPath,
-      tmp,
-      'https://example.com',
-      'docs',
-      true, // excludeImports — must NOT strip the import inside the fence
-      true, // removeDuplicateHeadings
-    );
+    const result = await processMarkdownFile(docPath, tmp, 'https://example.com', 'docs', {
+      excludeImports: true,
+      removeDuplicateHeadings: true,
+    });
 
     // 1. Code fence masked on CRLF: import and HTML inside the fence survive.
     expect(

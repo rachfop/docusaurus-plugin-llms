@@ -492,7 +492,7 @@ export async function generateIndividualMarkdownFiles(
         relativePath = buildFallbackPath(doc.path, sectionFsPath, preserveDirectoryStructure);
       }
     } else {
-      // No URL available, so fall back to the file path (legacy behaviour)
+      // The doc has no URL, so the copy takes the file path
       relativePath = buildFallbackPath(doc.path, sectionFsPath, preserveDirectoryStructure);
     }
 

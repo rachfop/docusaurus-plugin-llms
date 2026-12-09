@@ -192,13 +192,10 @@ export async function resolvePartialImports(
     return token;
   };
 
-  // Match import statements for partials and JSX usage
-  // Pattern 1: import PartialName from './_partial.mdx'
-  // Pattern 2: import { PartialName } from './_partial.mdx'
-  // Pattern 3: import { default as PartialName } from './_partial.mdx'
-  // Pattern 4: import PartialName, { toc } from './_partial.mdx'
-  // Pattern 5: import PartialName from '@site/src/partials/partial.mdx'
-  // Create a fresh regex for each invocation to avoid lastIndex state leakage
+  // Match import statements for partials. The default import can be
+  // standalone, follow `default as`, or share a statement with named imports.
+  // The specifier must end in `.md` or `.mdx`, so component imports are
+  // left alone. Create a fresh regex for each invocation to avoid lastIndex state leakage
   const createImportRegex = () =>
     /^[ \t]*import\s+(?:([\w$]+)(?:\s*,\s*\{[^}]*\})?|\{\s*(?:default\s+as\s+)?([\w$]+)\s*\})\s*from\s*['"]([^'"]+\.mdx?)['"][ \t]*;?[ \t]*$/gm;
   const imports = new Map<string, { importPath: string; statement: string }>();
@@ -263,15 +260,14 @@ export async function resolvePartialImports(
         continue;
       }
 
-      // Add to chain before recursive call
+      // Each recursion level gets its own chain copy, so a sibling partial
+      // resolved later does not see this one as an ancestor.
       const newChain = new Set(importChain);
       newChain.add(partialPath);
 
-      // Read the partial file
       let partialContent = await readFile(partialPath);
       const { content: partialMarkdown } = matter(partialContent);
 
-      // Recursively resolve imports in the partial with the updated chain
       const resolvedPartial = await resolvePartialImports(
         partialMarkdown,
         partialPath,
@@ -282,12 +278,9 @@ export async function resolvePartialImports(
       // Escape special regex characters in component name
       const escapedComponentName = escapeRegex(componentName);
 
-      // Remove the import statement
       removeStatement(statement);
 
       // Replace JSX usage with the partial content
-      // Handle both self-closing tags and tags with content
-      // <PartialName /> or <PartialName></PartialName> or <PartialName>...</PartialName>
       // MDX renders the partial's own body for the tag, so children appear
       // only where the partial renders `{props.children}`.
       const jsxRegex = new RegExp(
