@@ -1,4 +1,4 @@
-# 📜 docusaurus-plugin-llms
+# docusaurus-plugin-llms
 
 A Docusaurus plugin for generating LLM-friendly documentation following the [llmstxt standard](https://llmstxt.org/).
 
@@ -43,12 +43,12 @@ The build writes `llms.txt` and `llms-full.txt` to your `build` directory alongs
 
 Full documentation lives at <https://rachfop.github.io/docusaurus-plugin-llms/>. The main sections are:
 
-- [Getting started](https://rachfop.github.io/docusaurus-plugin-llms/getting-started) — install the plugin and generate your first files.
-- [Guides](https://rachfop.github.io/docusaurus-plugin-llms/guides/output-files) — output files, selecting and ordering, custom LLM files, content cleaning, image URL rewriting, and more.
-- [Configuration options reference](https://rachfop.github.io/docusaurus-plugin-llms/reference/configuration-options) — every option the plugin accepts.
-- [How it works](https://rachfop.github.io/docusaurus-plugin-llms/reference/how-it-works) — the generation pipeline behind the plugin.
+- [Getting started](https://rachfop.github.io/docusaurus-plugin-llms/getting-started): install the plugin and generate your first files.
+- [Guides](https://rachfop.github.io/docusaurus-plugin-llms/guides/output-files): output files, document selection and ordering, custom LLM files, content cleaning, image URL rewriting, and more.
+- [Configuration options reference](https://rachfop.github.io/docusaurus-plugin-llms/reference/configuration-options): every option the plugin accepts.
+- [How it works](https://rachfop.github.io/docusaurus-plugin-llms/reference/how-it-works): the generation pipeline behind the plugin.
 
-## Contributing
+## Contribute
 
 See the [contributing guide](https://rachfop.github.io/docusaurus-plugin-llms/contributing) for how to build the plugin and run its tests.
 

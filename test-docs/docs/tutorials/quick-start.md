@@ -77,9 +77,9 @@ You should see the connection status printed in your console.
 - Check out our [Examples](https://github.com/example/sdk-examples) repository
 - Join our [Discord community](https://discord.gg/example) for support
 
-## Troubleshooting
+## Common issues
 
-If you encounter any issues, please verify:
+If you encounter any issues, verify:
 
 1. Your API key is correct
 2. You have the latest version of the SDK

@@ -8,7 +8,7 @@ sidebar_position: 3
 
 The plugin architecture allows you to extend the core functionality with custom modules.
 
-## Overview
+## Plugin system capabilities
 
 Our plugin system provides a flexible way to enhance the platform's capabilities without modifying the core code. Plugins can:
 
@@ -22,7 +22,7 @@ Our plugin system provides a flexible way to enhance the platform's capabilities
 
 A basic plugin has the following structure:
 
-```
+```text
 my-plugin/
 ├── plugin.json     # Plugin metadata
 ├── index.js        # Main entry point
@@ -62,7 +62,7 @@ This file contains essential metadata:
 }
 ```
 
-## Creating a Plugin
+## Create a Plugin
 
 ### Step 1: Generate the boilerplate
 
@@ -116,7 +116,7 @@ module.exports = function(pluginContext) {
 
 Plugins may need to handle special characters in various contexts. Here are some examples:
 
-### Escaping in Strings
+### Escape Sequences in Strings
 
 ```javascript
 const specialChars = {
@@ -247,7 +247,7 @@ module.exports = function(ctx) {
 5. **Documentation**: Provide clear documentation and examples
 6. **Testing**: Write tests for your plugin functionality
 
-## Troubleshooting
+## Common issues
 
 Common issues and solutions:
 

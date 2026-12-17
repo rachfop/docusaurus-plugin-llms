@@ -1,6 +1,6 @@
 # Custom LLM files
 
-Alongside the standard `llms.txt` and `llms-full.txt` outputs, you can generate extra, scoped LLM files with the `customLLMFiles` option. Each entry produces its own file from a subset of your docs, so you can ship targeted files like `llms-python.txt` for just the Python reference or `llms-tutorials.txt` for a links-only tutorials index.
+Alongside the standard `llms.txt` and `llms-full.txt` outputs, you can generate extra, scoped LLM files with the `customLLMFiles` option. Each entry produces its own file from a subset of your docs, so you can ship targeted files like `llms-python.txt` for the Python reference or `llms-tutorials.txt` for a links-only tutorials index.
 
 ## Configure custom files
 
@@ -36,7 +36,7 @@ The `fullContent` flag decides the shape of each file. Set `fullContent: true` t
 
 ## Fields
 
-Every entry in `customLLMFiles` is an object built from the fields below. Three fields are required and the rest are optional:
+Every entry in `customLLMFiles` is an object built from the fields below. The following fields are required, and the rest are optional:
 
 - `filename` (required, string): Name of the output file, such as `llms-python.txt`. The file is written to the build output directory.
 - `includePatterns` (required, string array): Glob patterns for the docs to include, such as `api/python/**/*.md`. A doc is included when it matches at least one pattern.

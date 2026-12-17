@@ -9,7 +9,7 @@ sidebar_label: Introduction
 
 The plugin follows the [llmstxt.org](https://llmstxt.org/) standard, a convention for publishing an `llms.txt` file at the root of a site. Just as `robots.txt` tells crawlers what to index and `sitemap.xml` lists a site's pages, `llms.txt` gives models a curated, plain-text entry point to your content. This plugin produces that file for you from the docs you already write.
 
-## What the plugin generates
+## Plugin output
 
 The plugin runs as part of `docusaurus build` and scans the Markdown in your docs directory. From that content it can produce three kinds of output:
 

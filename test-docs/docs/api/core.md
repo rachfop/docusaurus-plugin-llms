@@ -20,18 +20,18 @@ npm install @example/core-api
 
 Initialize the API with the provided configuration options.
 
-**Parameters:**
+**Parameters**:
 
 - `options` (Object): Configuration options
   - `apiKey` (string): Your API key
   - `environment` (string, optional): Environment to use ('production' or 'sandbox')
   - `timeout` (number, optional): Request timeout in milliseconds
 
-**Returns:** 
+**Returns**:
 
 Promise that resolves when initialization is complete.
 
-**Example:**
+**Example**:
 
 ```javascript
 await api.initialize({
@@ -45,16 +45,16 @@ await api.initialize({
 
 Retrieve data from the specified endpoint.
 
-**Parameters:**
+**Parameters**:
 
 - `endpoint` (string): API endpoint to call
 - `params` (Object): Query parameters
 
-**Returns:**
+**Returns**:
 
 Promise that resolves with the fetched data.
 
-**Example:**
+**Example**:
 
 ```javascript
 const data = await api.fetchData('users', { limit: 10 });

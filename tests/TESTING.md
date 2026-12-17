@@ -2,7 +2,7 @@
 
 This document provides guidance on how to test the Docusaurus plugin.
 
-## Running All Tests
+## Run All Tests
 
 The quickest way to run the full test suite (build + unit + integration):
 
@@ -17,7 +17,7 @@ npm test
 1. `tests/test-path-transforms.js` - Unit tests for the path transformation function
 2. `tests/test-path-transformation.js` - Integration tests that simulate a Docusaurus build
 
-To test just the path transformation logic:
+To test the path transformation logic:
 
 ```bash
 node tests/test-path-transforms.js
@@ -25,7 +25,7 @@ node tests/test-path-transforms.js
 
 This will run a series of test cases against the path transformation function and verify the results.
 
-### Running Integration Tests
+### Run Integration Tests
 
 To run the integration tests that simulate a Docusaurus build:
 
@@ -108,7 +108,7 @@ To test the plugin in a real Docusaurus project:
 
    After building, check the `build` directory for the generated `llms.txt` and `llms-full.txt` files. Verify that the URLs are transformed according to your configuration.
 
-## Verifying URL Transformations
+## Verify URL Transformations
 
 > **Note:** Path transformations are now only applied as a fallback when a file cannot be matched to a known Docusaurus route. In most configurations, URLs are resolved automatically via suffix-based route matching.
 
@@ -123,7 +123,7 @@ Example paths to test:
 - `docs/getting-started.md` → should become → `getting-started` (with ignorePaths: ['docs'])
 - `docs/api/method.md` → should become → `reference/api/method` (with ignorePaths: ['docs'], addPaths: ['reference'])
 
-## Troubleshooting
+## Common issues
 
 If you encounter issues with path transformations:
 

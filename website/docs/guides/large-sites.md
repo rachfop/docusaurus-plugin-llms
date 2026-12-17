@@ -59,7 +59,7 @@ The three levels differ in what they emit:
 
 - `'quiet'` prints errors only. Informational messages and warnings are suppressed. Use it for clean CI builds where you only want to hear about failures.
 - `'normal'` prints errors, warnings, and standard progress messages, such as which files were generated and a final document count. This is the default and suits most builds.
-- `'verbose'` prints everything `'normal'` prints, plus per-file detail: each individual Markdown file as it's generated and, on multi-batch builds, per-batch progress. Use it when debugging or when you want to see exactly what the plugin touched.
+- `'verbose'` prints everything `'normal'` prints, plus per-file detail: each individual Markdown file as it's generated and, on multi-batch builds, per-batch progress. Use it when debugging or when you want to see what the plugin touched.
 
 One consequence of the level ordering is that warnings, including the ignored-file warnings covered below, appear at `'normal'` and `'verbose'` but not at `'quiet'`. If you run quiet builds, you won't see those warnings.
 
@@ -99,4 +99,4 @@ module.exports = {
 };
 ```
 
-Because these are warnings, they follow the `logLevel` rules above: they show at `'normal'` and `'verbose'` but not at `'quiet'`. If you enable `warnOnIgnoredFiles` for an audit, make sure `logLevel` is `'normal'` or `'verbose'` so the warnings actually print.
+Because these are warnings, they follow the `logLevel` rules above: they show at `'normal'` and `'verbose'` but not at `'quiet'`. If you enable `warnOnIgnoredFiles` for an audit, make sure `logLevel` is `'normal'` or `'verbose'` so the warnings print.

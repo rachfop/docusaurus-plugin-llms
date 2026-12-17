@@ -7,13 +7,13 @@ tags: [advanced, configurations]
 
 # Advanced Usage Guide
 
-This guide covers advanced usage scenarios and configuration options for experienced users.
+Use these advanced usage scenarios and configuration options if you are an experienced user.
 
 ## Custom Authentication Providers
 
 For enterprises with custom authentication requirements, our SDK supports implementing custom authentication providers.
 
-### Creating a Custom Auth Provider
+### Create a Custom Auth Provider
 
 Create a class that implements the `AuthProvider` interface:
 
@@ -68,7 +68,7 @@ const sdk = new SDK({
 
 The SDK supports middleware for modifying requests before they're sent. This is useful for adding custom headers, logging, or applying transformations.
 
-### Creating Request Middleware
+### Create Request Middleware
 
 ```typescript
 import { RequestMiddleware, RequestContext } from '@example/sdk';
@@ -99,14 +99,14 @@ export const customHeadersMiddleware: RequestMiddleware = async (context: Reques
 };
 ```
 
-### Registering Middleware
+### Register Middleware
 
 ```typescript
 sdk.use(loggingMiddleware);
 sdk.use(customHeadersMiddleware);
 ```
 
-## Handling Rate Limits
+## Handle Rate Limits
 
 For scenarios where you need to handle rate limiting gracefully, implement a custom retry strategy:
 

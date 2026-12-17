@@ -1,4 +1,4 @@
-# Selecting and ordering documents
+# Select and order documents
 
 By default, the plugin includes every Markdown file it finds under your docs directory and lists it in the order Docusaurus discovers it. This guide shows how to take control: exclude files you don't want, fix the order documents appear in, reshape the URLs the plugin generates, and choose between absolute and origin-relative links. For the full list of settings and their defaults, see the [configuration options reference](../reference/configuration-options).
 
@@ -61,8 +61,8 @@ The plugin walks the patterns top to bottom and claims each file the first time 
 
 1. `getting-started/installation.md`
 2. `getting-started/quick-start.md`
-3. `getting-started/config.md` — caught by `getting-started/*.md`
-4. `api/core/client.md` — caught by `api/**/*.md`
+3. `getting-started/config.md`: caught by `getting-started/*.md`
+4. `api/core/client.md`: caught by `api/**/*.md`
 
 The `advanced/tuning.md` file matches none of the patterns. What happens to it depends on `includeUnmatchedLast`, described next.
 
@@ -109,7 +109,7 @@ The plugin first strips `docs`, leaving `manual/decorators`, then prepends `api`
 
 ## Choose relative or absolute URLs with `useRelativeUrls`
 
-By default the plugin emits absolute URLs, such as `https://example.com/docs/page.md`. Set `useRelativeUrls` to `true` to emit origin-relative URLs instead — the path only, including your site's `baseUrl`, such as `/docs/page.md`. The default is `false`.
+By default the plugin emits absolute URLs, such as `https://example.com/docs/page.md`. Set `useRelativeUrls` to `true` to emit origin-relative URLs instead: the path only, including your site's `baseUrl`, such as `/docs/page.md`. The default is `false`.
 
 Enable this option to link to a document:
 

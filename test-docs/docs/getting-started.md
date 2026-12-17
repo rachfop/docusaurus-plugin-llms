@@ -3,6 +3,6 @@ title: Getting Started
 description: This is a getting started guide.
 ---
 
-# Getting Started
+# Get Started
 
 This is a getting started guide.

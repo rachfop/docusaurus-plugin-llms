@@ -4,9 +4,9 @@ description: How the plugin resolves Docusaurus partials and how addMdExtension 
 
 # Partials
 
-Docusaurus lets you factor shared content into [partials](https://docusaurus.io/docs/markdown-features/react#importing-markdown): MDX files whose names start with an underscore, imported into other pages and rendered as components. The plugin handles partials so the shared text lands in your generated output exactly once, in the pages that use it. This guide covers how the plugin resolves partials and how the `addMdExtension` option controls the link format in `llms.txt`. For the full option list, see [Configuration options](../reference/configuration-options).
+Docusaurus lets you factor shared content into [partials](https://docusaurus.io/docs/markdown-features/react#importing-markdown): MDX files whose names start with an underscore, imported into other pages and rendered as components. The plugin handles partials so the shared text lands in your generated output once, in the pages that use it. This guide covers how the plugin resolves partials and how the `addMdExtension` option controls the link format in `llms.txt`. For the full option list, see [Configuration options](../reference/configuration-options).
 
-## How the plugin handles partials
+## Partial handling in the plugin
 
 The plugin treats a partial two ways at once: it keeps the partial file itself out of the output, and it inlines the partial's content into every page that imports it.
 
@@ -56,7 +56,7 @@ When the plugin processes the page, it makes two changes:
 
 ## Control the link format with `addMdExtension`
 
-The [llmstxt.org specification](https://llmstxt.org/) calls for links in `llms.txt` to point at the Markdown version of each page rather than its rendered HTML. The `addMdExtension` option controls whether the plugin follows that convention, and it defaults to `true`. But this option takes effect only when `generateMarkdownFiles` is also on: in `src/generator.ts` the plugin computes the effective behavior as `addMdExtension && generateMarkdownFiles`, so the `.md` suffix is appended only when per-page Markdown files actually exist. This keeps links from ever pointing at a file that wasn't generated.
+The [llmstxt.org specification](https://llmstxt.org/) calls for links in `llms.txt` to point at the Markdown version of each page rather than its rendered HTML. The `addMdExtension` option controls whether the plugin follows that convention, and it defaults to `true`. But this option takes effect only when `generateMarkdownFiles` is also on: in `src/generator.ts` the plugin computes the effective behavior as `addMdExtension && generateMarkdownFiles`, so the `.md` suffix is appended only when per-page Markdown files exist. This keeps links from ever pointing at a file that wasn't generated.
 
 With the default configuration (`generateMarkdownFiles` off), the plugin leaves links pointing at your normal Docusaurus routes and does not append `.md`, regardless of the `addMdExtension` value. A page served at `https://example.com/docs/getting-started/` produces this link:
 

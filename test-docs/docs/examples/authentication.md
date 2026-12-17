@@ -300,7 +300,7 @@ except Exception as e:
     print(f"Error: {e}")
 ```
 
-## Handling Authentication Errors
+## Authentication Error Handling
 
 Always implement proper error handling for authentication issues.
 

@@ -1,6 +1,6 @@
 # Root content and front matter
 
-This guide covers two independent ways to shape what the plugin writes: injecting your own introductory text into the generated `llms.txt` and `llms-full.txt` files, and preserving selected front matter keys in the per-page Markdown output. Use `rootContent` and `fullRootContent` to add a custom intro to the top-level files, and use `keepFrontMatter` to carry chosen front matter fields through to the individual Markdown files.
+You can shape what the plugin writes in two independent ways: injecting your own introductory text into the generated `llms.txt` and `llms-full.txt` files, and preserving selected front matter keys in the per-page Markdown output. Use `rootContent` and `fullRootContent` to add a custom intro to the top-level files, and use `keepFrontMatter` to carry chosen front matter fields through to the individual Markdown files.
 
 All three options go in the plugin's option object, using the array configuration form:
 

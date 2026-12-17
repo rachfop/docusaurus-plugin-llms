@@ -4,7 +4,7 @@ Docusaurus source files reference images with paths relative to the source file,
 
 The `rewriteImageUrls` option fixes this. When enabled, the plugin rewrites every relative image reference in generated content to an absolute URL that points at the hashed image in your build output. This guide covers what gets rewritten, how to turn it on, how the resolution works, and where it stops.
 
-## What gets rewritten
+## Rewritten content
 
 During a Docusaurus build, referenced images are copied to `build/assets/images/` with a content hash appended to the filename, for example `arch-1a2b3c4d5e6f7890.png`. The generated `.md` files and `llms-full.txt` still carry the original relative paths. With `rewriteImageUrls: true`, the plugin scans that image directory after the build and replaces each relative reference with an absolute URL built from your site's `url` plus the hashed asset path.
 
@@ -49,7 +49,7 @@ module.exports = {
 
 The rewrite applies to both the individual `.md` files produced when `generateMarkdownFiles: true` and to `llms-full.txt`.
 
-## How resolution works
+## Resolution process
 
 After the build completes, the plugin builds a lookup map from each image's original basename to the list of hashed paths in `build/assets/images/`. It recovers the original basename by stripping the trailing `-{hash}` segment that webpack and Rspack append. Each relative reference in generated content is then resolved against that map:
 

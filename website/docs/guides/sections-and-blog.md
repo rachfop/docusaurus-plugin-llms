@@ -1,6 +1,6 @@
 # Multiple sections and blog
 
-By default, the plugin reads from a single `docs` directory. If your site keeps documentation in more than one place — say a `docs` instance for guides and a separate `api` instance for reference — you can point the plugin at each location and give each one its own heading in `llms.txt`. You can also fold your blog posts into the generated output. This guide covers both.
+By default, the plugin reads from a single `docs` directory. If your site keeps documentation in more than one place, say a `docs` instance for guides and a separate `api` instance for reference, you can point the plugin at each location and give each one its own heading in `llms.txt`. You can also fold your blog posts into the generated output. This guide covers both.
 
 ## Point the plugin at multiple directories
 
@@ -44,7 +44,7 @@ When you configure two or more sections, each section's `label` becomes a `##` h
 - [Options](https://example.com/api/options.md): Supported options
 ```
 
-If you omit `label`, the plugin falls back to the section's `path` as the heading. Headings are only emitted when you configure two or more sections — a single section (whether you write it as a string or as a one-element array) produces the standard flat list with no `##` grouping.
+If you omit `label`, the plugin falls back to the section's `path` as the heading. Headings are only emitted when you configure two or more sections. A single section (whether you write it as a string or as a one-element array) produces the standard flat list with no `##` grouping.
 
 ## Include blog posts
 

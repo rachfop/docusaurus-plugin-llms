@@ -9,45 +9,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Code samples corrupted by content cleaning** — HTML/JSX tag stripping, `import` removal (`excludeImports`), image-URL rewriting, and title detection now skip fenced code blocks and inline code, so examples shown in code blocks are preserved verbatim.
-- **Global `version` option ignored** — it's now included in `llms.txt`/`llms-full.txt` (previously only per-custom-file `version` worked).
-- **`draft: "true"`** — quoted-string frontmatter is now skipped like the boolean `true`.
-- **MDX/JSX component tags** — tags like `<Tabs>`/`<TabItem>` are now stripped from generated text, keeping their inner content.
-- **Custom-file `includeUnmatchedLast`** — now defaults to `true` (matching standard files), so `includePatterns`-selected docs aren't dropped when `orderPatterns` doesn't list them.
-- **`pathTransformation.ignorePaths`** — no longer leaves a trailing slash when removing a terminal segment, and tolerates entries written with a trailing slash.
-- **`buildImageAssetMap`** — no longer indexes non-image build assets.
+- **Code samples corrupted by content cleaning**: HTML/JSX tag stripping, `import` removal (`excludeImports`), image-URL rewriting, and title detection now skip fenced code blocks and inline code, so examples shown in code blocks are preserved verbatim.
+- **Global `version` option ignored**: it's now included in `llms.txt`/`llms-full.txt` (previously only per-custom-file `version` worked).
+- **`draft: "true"`**: quoted-string frontmatter is now skipped like the boolean `true`.
+- **MDX/JSX component tags**: tags like `<Tabs>`/`<TabItem>` are now stripped from generated text, keeping their inner content.
+- **Custom-file `includeUnmatchedLast`**: now defaults to `true` (matching standard files), so `includePatterns`-selected docs aren't dropped when `orderPatterns` doesn't list them.
+- **`pathTransformation.ignorePaths`**: no longer leaves a trailing slash when removing a terminal segment, and tolerates entries written with a trailing slash.
+- **`buildImageAssetMap`**: no longer indexes non-image build assets.
 
 ## [0.4.4] - 2026-07-13
 
 ### Fixed
 
-- **`.md` links returning 404** (#41) — `addMdExtension` appended `.md` to `llms.txt` links by default, but the `.md` files are only produced when `generateMarkdownFiles` is enabled, so the links pointed to files that didn't exist. `.md` is now appended only when the markdown files are actually generated; otherwise links point to the normal doc routes.
+- **`.md` links returning 404** (#41): `addMdExtension` appended `.md` to `llms.txt` links by default, but the `.md` files are only produced when `generateMarkdownFiles` is enabled, so the links pointed to files that didn't exist. `.md` is now appended only when the markdown files are actually generated; otherwise links point to the normal doc routes.
 
 ## [0.4.3] - 2026-07-13
 
 ### Added
 
-- **`useRelativeUrls` option** (#37, #42) — opt-in (`false` by default) that emits origin-relative links in `llms.txt` (e.g. `/docs/page.md`) instead of absolute URLs. Useful for subpath deployments where the site `url` can't be pinned to the real deployment host. The baseUrl portion of the path is preserved.
+- **`useRelativeUrls` option** (#37, #42): opt-in (`false` by default) that emits origin-relative links in `llms.txt` (for example, `/docs/page.md`) instead of absolute URLs. Useful for subpath deployments where the site `url` can't be pinned to the real deployment host. The baseUrl portion of the path is preserved.
 
 ## [0.4.2] - 2026-07-13
 
 ### Fixed
 
-- **baseUrl dropped from generated URLs** (#43) — sites deployed to a subpath (e.g. `baseUrl: '/docs/'`) had the base path silently discarded, producing links to the wrong location. The baseUrl pathname is now preserved on both the resolved-route and fallback code paths, and is added to a route only when not already present (so it's never dropped or duplicated).
-- **Trailing slash in `docsDir`** (#43) — a `docsDir` like `'foo/'` produced a doubled slash that prevented the prefix from being stripped. The prefix is now normalized before use.
+- **baseUrl dropped from generated URLs** (#43): sites deployed to a subpath (for example, `baseUrl: '/docs/'`) had the base path silently discarded, producing links to the wrong location. The baseUrl pathname is now preserved on both the resolved-route and fallback code paths, and is added to a route only when not already present (so it's never dropped or duplicated).
+- **Trailing slash in `docsDir`** (#43): a `docsDir` like `'foo/'` produced a doubled slash that prevented the prefix from being stripped. The prefix is now normalized before use.
 
 ## [0.4.1] - 2026-07-13
 
 ### Added
 
-- **`rewriteImageUrls` option** — opt-in (`false` by default) that rewrites relative image references (`./img/`, `../img/`, `../../img/`, etc.) in generated `.md` files and `llms-full.txt` to absolute hashed URLs served by the site (e.g. `https://site.com/assets/images/diagram-abc123.png`). Resolves images being inaccessible to LLMs reading the served markdown.
+- **`rewriteImageUrls` option**: opt-in (`false` by default) that rewrites relative image references (`./img/`, `../img/`, `../../img/`, etc.) in generated `.md` files and `llms-full.txt` to absolute hashed URLs served by the site (for example, `https://site.com/assets/images/diagram-abc123.png`). Resolves images being inaccessible to LLMs reading the served markdown.
   - Scans `build/assets/images/` after the build and builds a basename → hashed-path lookup map.
   - Uses byte-comparison to disambiguate when two source images share the same filename.
-  - Images not bundled by Docusaurus (e.g. unreferenced files) are left unchanged.
+  - Images not bundled by Docusaurus (for example, unreferenced files) are left unchanged.
 
-- **Generated `.md` paths now match page URLs** — when `generateMarkdownFiles: true`, each file is placed at the path derived from the resolved Docusaurus route (e.g. `guia/setup.md`) rather than a title-slugified name, so the `.md` is reachable at the same URL as the HTML page with a `.md` extension.
+- **Generated `.md` paths now match page URLs**: when `generateMarkdownFiles: true`, each file is placed at the path derived from the resolved Docusaurus route (for example, `guia/setup.md`) rather than a title-slugified name, so the `.md` is reachable at the same URL as the HTML page with a `.md` extension.
 
-- **Numeric ordering prefix stripping** — `01-`, `02-` style prefixes are now stripped from every path segment when deriving output paths, matching the clean URLs that Docusaurus itself produces.
+- **Numeric ordering prefix stripping**: `01-`, `02-` style prefixes are now stripped from every path segment when deriving output paths, matching the clean URLs that Docusaurus itself produces.
 
 ## [0.3.1] - 2026-04-14
 
@@ -71,7 +71,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **[#25]** includeOrder pattern matching - Now matches against both site-relative and docs-relative paths ([14e21e5](https://github.com/rachfop/docusaurus-plugin-llms/commit/14e21e5))
 - **[#15]** Numbered prefix handling - Uses Docusaurus resolved routes before manual prefix removal ([b28c6c9](https://github.com/rachfop/docusaurus-plugin-llms/commit/b28c6c9))
 
-#### Data Integrity & Validation
+#### Data Integrity and Validation
 - Strip UTF-8 BOM from markdown files to prevent parsing errors ([1aa2f8a](https://github.com/rachfop/docusaurus-plugin-llms/commit/1aa2f8a))
 - Validate and handle empty frontmatter fields ([d16ff49](https://github.com/rachfop/docusaurus-plugin-llms/commit/d16ff49))
 - Add type validation for frontmatter properties ([54aa9a4](https://github.com/rachfop/docusaurus-plugin-llms/commit/54aa9a4))
@@ -80,14 +80,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Escape regex special characters in ignorePath to prevent syntax errors ([c1039ed](https://github.com/rachfop/docusaurus-plugin-llms/commit/c1039ed))
 - Prevent regex lastIndex state leakage in import detection ([057f6ac](https://github.com/rachfop/docusaurus-plugin-llms/commit/057f6ac))
 
-#### Path & File Handling
+#### Path and File Handling
 - Improve filename sanitization to preserve valid characters ([ebb89d8](https://github.com/rachfop/docusaurus-plugin-llms/commit/ebb89d8))
 - Add path length validation and shortening for Windows compatibility ([0a7e7f2](https://github.com/rachfop/docusaurus-plugin-llms/commit/0a7e7f2))
 - Handle whitespace-only strings in path operations ([696e30d](https://github.com/rachfop/docusaurus-plugin-llms/commit/696e30d))
 - Handle slugs with / as nested directory paths ([ae371f1](https://github.com/rachfop/docusaurus-plugin-llms/commit/ae371f1))
 - Correct baseUrl concatenation logic ([84c9a39](https://github.com/rachfop/docusaurus-plugin-llms/commit/84c9a39))
 
-#### Safety & Robustness
+#### Safety and Robustness
 - Add bounds checking for array access to prevent undefined propagation ([3cebd65](https://github.com/rachfop/docusaurus-plugin-llms/commit/3cebd65), [ff77b91](https://github.com/rachfop/docusaurus-plugin-llms/commit/ff77b91))
 - Add iteration limit to prevent infinite loops in path collision detection ([61a859b](https://github.com/rachfop/docusaurus-plugin-llms/commit/61a859b))
 - Add iteration limit to unique identifier generation ([3248176](https://github.com/rachfop/docusaurus-plugin-llms/commit/3248176))
@@ -95,7 +95,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Improve error type safety with unknown instead of any ([d2894f3](https://github.com/rachfop/docusaurus-plugin-llms/commit/d2894f3))
 - Standardize empty collection handling with consistent logging ([40846c5](https://github.com/rachfop/docusaurus-plugin-llms/commit/40846c5))
 
-#### Performance & Scalability
+#### Performance and Scalability
 - Add batch processing to prevent OOM on large sites (1000+ pages) ([caa85a2](https://github.com/rachfop/docusaurus-plugin-llms/commit/caa85a2))
 
 ### Added
@@ -137,7 +137,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add path length validation tests ([0a7e7f2](https://github.com/rachfop/docusaurus-plugin-llms/commit/0a7e7f2))
 - Add nested path tests ([ae371f1](https://github.com/rachfop/docusaurus-plugin-llms/commit/ae371f1))
 - Add baseURL handling tests ([84c9a39](https://github.com/rachfop/docusaurus-plugin-llms/commit/84c9a39))
-- **Total:** 300+ tests across 50 test files, all passing
+- **Total**: 300+ tests across 50 test files, all passing
 
 ### Technical Details
 
@@ -177,7 +177,7 @@ No migration required. All changes are backward compatible.
   - Enables project-specific context, technical specifications, and navigation hints
 
 - **Docusaurus Partials Support**: Full support for Docusaurus partial files (MDX files prefixed with underscore)
-  - Automatically excludes partial files (e.g., `_shared.mdx`) from being processed as standalone documents
+  - Automatically excludes partial files (for example, `_shared.mdx`) from being processed as standalone documents
   - Resolves and inlines partial content when imported in other documents
   - Handles both default and named imports: `import Partial from './_partial.mdx'`
   - Replaces JSX usage `<Partial />` with the actual partial content
@@ -185,7 +185,7 @@ No migration required. All changes are backward compatible.
 
 ### Fixed
 - **URL Resolution**: Plugin now uses actual resolved URLs from Docusaurus routes instead of guessing paths
-  - Properly handles numbered prefixes in file names (e.g., `1-page.md` → `/docs/page`)
+  - Properly handles numbered prefixes in file names (for example, `1-page.md` → `/docs/page`)
   - Uses Docusaurus's route data from the `postBuild` lifecycle hook
   - Falls back to the original path construction for backward compatibility
   - Adds comprehensive route matching including nested folders with numbered prefixes
@@ -213,7 +213,7 @@ No migration required. All changes are backward compatible.
 - Version information support for LLM files
   - Global version setting for all generated files
   - Individual version settings for custom LLM files
-  - "Version: X.Y.Z" displayed under description in all generated files
+  - "Version: `X.Y.Z`" displayed under description in all generated files
 - Version information follows llmstxt.org standards for LLM-friendly documentation
 
 ### Benefits

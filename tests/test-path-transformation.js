@@ -42,7 +42,7 @@ async function setupTestDocs() {
   
   fs.writeFileSync(
     path.join(TEST_DIR, 'docs', 'getting-started.md'),
-    '---\ntitle: Getting Started\ndescription: This is a getting started guide.\n---\n\n# Getting Started\n\nThis is a getting started guide.'
+    '---\ntitle: Getting Started\ndescription: This is a getting started guide.\n---\n\n# Get Started\n\nThis is a getting started guide.'
   );
   
   fs.writeFileSync(

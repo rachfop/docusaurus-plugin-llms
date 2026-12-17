@@ -42,9 +42,9 @@ Each entry in `customLLMFiles` describes one additional output file:
 
 | Option | Type | Default | Description | Guide |
 | --- | --- | --- | --- | --- |
-| `filename` | `string` | — | Name of the output file, such as `llms-python.txt`. | [Custom LLM files](../guides/custom-llm-files) |
-| `includePatterns` | `string[]` | — | Glob patterns for the files to include. | [Custom LLM files](../guides/custom-llm-files) |
-| `fullContent` | `boolean` | — | Include full content (`true`) or links only (`false`). | [Custom LLM files](../guides/custom-llm-files) |
+| `filename` | `string` | required | Name of the output file, such as `llms-python.txt`. | [Custom LLM files](../guides/custom-llm-files) |
+| `includePatterns` | `string[]` | required | Glob patterns for the files to include. | [Custom LLM files](../guides/custom-llm-files) |
+| `fullContent` | `boolean` | required | Include full content (`true`) or links only (`false`). | [Custom LLM files](../guides/custom-llm-files) |
 | `title` | `string` | Site title | Custom title for this file. | [Custom LLM files](../guides/custom-llm-files) |
 | `description` | `string` | Site description | Custom description for this file. | [Custom LLM files](../guides/custom-llm-files) |
 | `ignorePatterns` | `string[]` | none | Extra exclude patterns, combined with the global `ignoreFiles`. | [Custom LLM files](../guides/custom-llm-files) |
@@ -59,6 +59,6 @@ When `docsDir` is an array, each entry describes one documentation source:
 
 | Option | Type | Default | Description | Guide |
 | --- | --- | --- | --- | --- |
-| `path` | `string` | — | Filesystem path relative to the site directory, such as `docs` or `api`. | [Sections and blog](../guides/sections-and-blog) |
-| `routeBasePath` | `string` | — | The Docusaurus `routeBasePath` for this section. | [Sections and blog](../guides/sections-and-blog) |
+| `path` | `string` | required | Filesystem path relative to the site directory, such as `docs` or `api`. | [Sections and blog](../guides/sections-and-blog) |
+| `routeBasePath` | `string` | required | The Docusaurus `routeBasePath` for this section. | [Sections and blog](../guides/sections-and-blog) |
 | `label` | `string` | none | Human-readable heading shown for the section in `llms.txt`. | [Sections and blog](../guides/sections-and-blog) |
