@@ -254,6 +254,9 @@ export interface PluginOptions {
 /**
  * Plugin context with processed options
  */
+/** How Docusaurus parses a Markdown file (the site's `markdown.format`). */
+export type MarkdownFormat = 'md' | 'mdx' | 'detect';
+
 export interface PluginContext {
   siteDir: string;
   outDir: string;
@@ -295,4 +298,6 @@ export interface PluginContext {
   localizedDirs?: Array<{ sourceDir: string; localizedDir: string }>;
   /** Markdown paths already assigned in this version's output directory. */
   markdownPaths?: MarkdownPathRegistry;
+  /** The site's `markdown.format`; Docusaurus defaults to `'mdx'`. */
+  markdownFormat?: MarkdownFormat;
 }

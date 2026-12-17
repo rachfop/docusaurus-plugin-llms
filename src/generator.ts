@@ -4,7 +4,14 @@
 
 import * as path from 'path';
 import * as fs from 'fs/promises';
-import { CustomLLMFile, DocInfo, DocsSection, MarkdownPathRegistry, PluginContext } from './types';
+import {
+  CustomLLMFile,
+  DocInfo,
+  DocsSection,
+  MarkdownFormat,
+  MarkdownPathRegistry,
+  PluginContext,
+} from './types';
 import {
   writeFile,
   readMarkdownFiles,
@@ -371,6 +378,7 @@ export async function generateIndividualMarkdownFiles(
   },
   unversionedOutputDir?: string,
   useRelativeUrls: boolean = false,
+  markdownFormat: MarkdownFormat = 'mdx',
 ): Promise<DocInfo[]> {
   const updatedDocs: DocInfo[] = [];
   const plannedDocs: Array<{
@@ -640,10 +648,22 @@ export async function generateIndividualMarkdownFiles(
   // user's own file.
   const writtenPlans = new Set<number>();
 
-  const rewritePlan = (doc: DocInfo, targets: ReadonlyMap<string, string>) => ({
-    content: rewriteRelativeDocLinks(doc.content, doc.path, targets, useRelativeUrls),
-    description: rewriteRelativeDocLinks(doc.description || '', doc.path, targets, useRelativeUrls),
-  });
+  const rewritePlan = (doc: DocInfo, targets: ReadonlyMap<string, string>) => {
+    // Docusaurus parses a document as MDX unless the site's markdown.format is
+    // 'md', or 'detect' and the file is not .mdx. MDX has no indented code.
+    const mdx =
+      markdownFormat === 'mdx' || (markdownFormat === 'detect' && /\.mdx$/i.test(doc.path));
+    return {
+      content: rewriteRelativeDocLinks(doc.content, doc.path, targets, useRelativeUrls, mdx),
+      description: rewriteRelativeDocLinks(
+        doc.description || '',
+        doc.path,
+        targets,
+        useRelativeUrls,
+        mdx,
+      ),
+    };
+  };
 
   const writePlan = async (index: number, content: string, description: string) => {
     const planned = plannedDocs[index];
@@ -976,6 +996,7 @@ export async function generateLLMFiles(
       context.markdownPaths,
       outDir,
       useRelativeUrls,
+      context.markdownFormat,
     );
     for (const [index, doc] of unionDocs.entries()) {
       const generated = generatedDocs[index];

@@ -37,20 +37,84 @@ function listItemContentIndent(line: string): number | undefined {
 }
 
 /**
- * Content column of the innermost list item that can hold the next line.
+ * Content column of the innermost list item that can hold a line indented by
+ * `indent` columns.
  *
  * Blank lines stay inside an item. A block that starts at column zero and is
- * not a list item ends the item above it, so the scan stops there.
+ * not a list item ends the item above it, so the scan stops there. A line
+ * indented less than an item's content column does not belong to that item
+ * (it starts a sibling item, for instance), so the scan moves on to the items
+ * that enclose it, whose markers sit further left.
  */
-function enclosingListContentIndent(linesBefore: readonly string[]): number | undefined {
+function enclosingListContentIndent(
+  linesBefore: readonly string[],
+  indent: number,
+): number | undefined {
+  let markerLimit = Infinity;
   for (let index = linesBefore.length - 1; index >= 0; index--) {
     const line = stripBlockquotePrefix(linesBefore[index]);
     if (!/\S/.test(line)) continue;
     const contentIndent = listItemContentIndent(line);
-    if (contentIndent !== undefined) return contentIndent;
+    if (contentIndent !== undefined) {
+      const markerIndent = indentWidth(/^[ \t]*/.exec(line)?.[0] ?? '');
+      if (markerIndent < markerLimit) {
+        if (contentIndent <= indent) return contentIndent;
+        markerLimit = markerIndent;
+      }
+      if (markerIndent === 0) return undefined;
+      continue;
+    }
     if (!/^[ \t]/.test(line)) return undefined;
   }
   return undefined;
+}
+
+/** HTML block start conditions 6 and 7 (CommonMark), which end at a blank line. */
+const htmlBlockTagNames = new Set(
+  (
+    'address article aside base basefont blockquote body caption center col colgroup dd ' +
+    'details dialog dir div dl dt fieldset figcaption figure footer form frame frameset h1 ' +
+    'h2 h3 h4 h5 h6 head header hr html iframe legend li link main menu menuitem nav ' +
+    'noframes ol optgroup option p param search section summary table tbody td tfoot th ' +
+    'thead title tr track ul'
+  ).split(' '),
+);
+const htmlBlockTagRe = /^<\/?([A-Za-z][A-Za-z0-9-]*)(?=[\s/>]|$)/;
+const htmlAttributeRe =
+  /(?:\s+[A-Za-z_:][A-Za-z0-9_.:-]*(?:\s*=\s*(?:[^\s"'=<>`]+|'[^']*'|"[^"]*"))?)*/.source;
+const completeHtmlTagLineRe = new RegExp(
+  `^(?:<[A-Za-z][A-Za-z0-9-]*${htmlAttributeRe}\\s*/?>|</[A-Za-z][A-Za-z0-9-]*\\s*>)[ \\t]*$`,
+);
+
+/**
+ * Whether `line`, with its container prefix removed and at most three columns
+ * of indentation, opens an HTML block that a blank line ends.
+ *
+ * @param canInterruptParagraph - False when the line directly follows paragraph text
+ */
+function opensBlankLineHtmlBlock(line: string, canInterruptParagraph: boolean): boolean {
+  const tag = htmlBlockTagRe.exec(line);
+  if (tag && htmlBlockTagNames.has(tag[1].toLowerCase())) return true;
+  if (!canInterruptParagraph || !completeHtmlTagLineRe.test(line)) return false;
+  return !/^<\/?(?:pre|script|style|textarea)\b/i.test(line);
+}
+
+/**
+ * Whether the line after `linesBefore` sits inside an HTML block that started
+ * earlier in the same run of non-blank lines. Such lines are raw HTML, never
+ * an indented code block.
+ */
+function insideHtmlBlock(linesBefore: readonly string[]): boolean {
+  let runStart = linesBefore.length - 1;
+  while (runStart > 0 && /\S/.test(stripBlockquotePrefix(linesBefore[runStart - 1]))) runStart--;
+  for (let index = runStart; index < linesBefore.length - 1; index++) {
+    const line = stripBlockquotePrefix(linesBefore[index]);
+    const indent = indentWidth(/^[ \t]*/.exec(line)?.[0] ?? '');
+    const contentIndent = enclosingListContentIndent(linesBefore.slice(0, index), indent) ?? 0;
+    if (indent < contentIndent || indent - contentIndent > 3) continue;
+    if (opensBlankLineHtmlBlock(line.trimStart(), index === runStart)) return true;
+  }
+  return false;
 }
 
 /**
@@ -66,15 +130,23 @@ function enclosingListContentIndent(linesBefore: readonly string[]): number | un
  * @param linePrefix - Text from the start of the link's line through the link's opening
  * @param text - The document being rewritten, with code segments masked
  * @param lineStart - Offset of the link's line within `text`
+ * @param mdx - Whether the document is parsed as MDX
  */
-function startsIndentedCode(linePrefix: string, text: string, lineStart: number): boolean {
+function startsIndentedCode(
+  linePrefix: string,
+  text: string,
+  lineStart: number,
+  mdx: boolean,
+): boolean {
+  if (mdx) return false;
   const unquoted = stripBlockquotePrefix(linePrefix);
   const indent = indentWidth(/^[ \t]*/.exec(unquoted)?.[0] ?? '');
   if (indent < 4) return false;
   const linesBefore = text.slice(0, lineStart).split('\n');
   const previousLine = linesBefore.length >= 2 ? linesBefore[linesBefore.length - 2] : undefined;
-  const contentIndent = enclosingListContentIndent(linesBefore);
-  if (contentIndent !== undefined) return indent >= contentIndent + 4 || indent < contentIndent;
+  if (insideHtmlBlock(linesBefore)) return false;
+  const contentIndent = enclosingListContentIndent(linesBefore.slice(0, -1), indent);
+  if (contentIndent !== undefined) return indent >= contentIndent + 4;
   return !continuesParagraph(previousLine);
 }
 
@@ -116,12 +188,15 @@ function splitDestination(destination: string): { pathname: string; suffix: stri
  * @param sourcePath - Site-relative source path of the document
  * @param targets - Site-relative document source paths to generated URLs
  * @param useRelativeUrls - Emit origin-relative rather than absolute URLs
+ * @param mdx - The document is parsed as MDX, which has no indented code
+ * blocks: only fenced code and inline code stay as written
  */
 export function rewriteRelativeDocLinks(
   content: string,
   sourcePath: string,
   targets: ReadonlyMap<string, string>,
   useRelativeUrls: boolean = false,
+  mdx: boolean = false,
 ): string {
   const { masked, restore } = maskCodeSegments(content);
 
@@ -178,7 +253,7 @@ export function rewriteRelativeDocLinks(
   ): string => {
     const lineStart = text.lastIndexOf('\n', offset - 1) + 1;
     const linePrefix = text.slice(lineStart, offset) + prefix;
-    if (startsIndentedCode(linePrefix, text, lineStart)) return match;
+    if (startsIndentedCode(linePrefix, text, lineStart, mdx)) return match;
 
     const destination = angleDestination ?? plainDestination ?? '';
     const rewritten = resolve(destination);

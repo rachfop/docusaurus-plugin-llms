@@ -5,6 +5,20 @@ All notable changes to the docusaurus-plugin-llms will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- A relative doc link in a sibling item of a list nested with four spaces is
+  rewritten. It was treated as an indented code block and kept its relative
+  path (`./b.md`).
+- A relative doc link on an indented line inside an HTML block (`<div>`,
+  `<details>` and the other CommonMark HTML block tags) is rewritten.
+- In documents Docusaurus parses as MDX (`markdown.format` `mdx`, the default,
+  or `detect` for `.mdx` files), indentation no longer keeps a link relative:
+  MDX has no indented code blocks. Fenced code and inline code still stay as
+  written.
+
 ## [0.7.0] - 2026-12-09
 
 ### Changed
