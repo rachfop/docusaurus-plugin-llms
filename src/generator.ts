@@ -27,6 +27,10 @@ import {
   encodeUrlPathSegments,
   decodeUrlPathSegments,
   rewriteRelativeDocLinks,
+  applyMdExtension,
+  toRelativeUrl,
+  stripTrailingSlashes,
+  trimSlashes,
 } from './utils';
 import { processFilesWithPatterns } from './processor';
 import {
@@ -45,6 +49,14 @@ async function fileExists(filePath: string): Promise<boolean> {
     return true;
   } catch {
     return false;
+  }
+}
+
+async function writeOutputFile(outputPath: string, content: string): Promise<void> {
+  try {
+    await writeFile(outputPath, content);
+  } catch (error: unknown) {
+    throw new Error(`Failed to write file ${outputPath}: ${getErrorMessage(error)}`);
   }
 }
 
@@ -120,34 +132,6 @@ function cutBeforeOpenSpan(text: string): string {
     cut = cut.substring(0, openLink).trimEnd();
   }
   return cut;
-}
-
-/**
- * Append .md to a URL per the llmstxt.org spec, stripping any trailing
- * slashes first.  URLs that already end with .md are returned unchanged.
- */
-function applyMdExtension(url: string): string {
-  const stripped = url.replace(/\/+$/, '');
-  if (stripped.endsWith('.md')) return stripped;
-  // A bare origin ('https://site.com/') must keep its slash: appending .md
-  // would produce 'https://site.com.md'.
-  if (/^[a-z][a-z0-9+.-]*:\/\/[^/]+$/i.test(stripped)) return `${stripped}/`;
-  return `${stripped}.md`;
-}
-
-/**
- * Convert an absolute URL to an origin-relative one, keeping the path (which
- * includes the site's baseUrl), query, and fragment, for example
- * `https://site.com/docs/page.md` → `/docs/page.md`. Non-absolute or unparseable
- * values are returned unchanged.
- */
-function toRelativeUrl(url: string): string {
-  try {
-    const parsed = new URL(url);
-    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
-  } catch {
-    return url;
-  }
 }
 
 /**
@@ -240,11 +224,7 @@ export async function generateLLMFile(
       true, // include metadata (description)
     );
 
-    try {
-      await writeFile(outputPath, llmFileContent);
-    } catch (error: unknown) {
-      throw new Error(`Failed to write file ${outputPath}: ${getErrorMessage(error)}`);
-    }
+    await writeOutputFile(outputPath, llmFileContent);
   } else {
     // Generate links-only file
     const docsHaveSections = docs.some((doc) => doc.section);
@@ -297,11 +277,7 @@ export async function generateLLMFile(
       true, // include metadata (description)
     );
 
-    try {
-      await writeFile(outputPath, llmFileContent);
-    } catch (error: unknown) {
-      throw new Error(`Failed to write file ${outputPath}: ${getErrorMessage(error)}`);
-    }
+    await writeOutputFile(outputPath, llmFileContent);
   }
 
   logger.info(`Generated: ${outputPath}`);
@@ -330,12 +306,27 @@ function buildFallbackPath(
 }
 
 /**
+ * Apply a frontmatter slug/id override to a markdown file's relative path.
+ * A nested slug keeps its own directory structure; a simple slug replaces
+ * just the filename while keeping the directory.
+ */
+function applyFrontMatterPathOverride(relativePath: string, overrideValue: string): string {
+  const override = trimSlashes(overrideValue.trim());
+  if (!isNonEmptyString(override)) return relativePath;
+  if (override.includes('/')) return override + '.md';
+
+  const pathParts = relativePath.replace(/\.md$/, '').split('/');
+  pathParts[pathParts.length - 1] = override;
+  return pathParts.join('/') + '.md';
+}
+
+/**
  * Find the docsDir section that owns a doc by matching its filesystem path
  * against each section's `path`.
  */
 function findSectionForDoc(doc: DocInfo, docsSections?: DocsSection[]): DocsSection | undefined {
   return docsSections?.find((s) => {
-    const sectionPath = s.path.replace(/^\/+|\/+$/g, '');
+    const sectionPath = trimSlashes(s.path);
     return doc.path === sectionPath || doc.path.startsWith(`${sectionPath}/`);
   });
 }
@@ -442,7 +433,7 @@ export async function generateIndividualMarkdownFiles(
         // "https://site.com/sub/guides/start" → "guides/start.md"
         // The pathname is percent-encoded; files are written under the
         // decoded names ('my file.md', not 'my%20file.md').
-        const route = decodeUrlPathSegments(new URL(doc.url).pathname.replace(/\/+$/, '')) || '/';
+        const route = decodeUrlPathSegments(stripTrailingSlashes(new URL(doc.url).pathname)) || '/';
         let urlPathname = stripSiteBasePath(route, siteBasePath).replace(/^\/+/, '');
 
         // A version's routes carry its path ('stable/get-started'), but
@@ -470,7 +461,7 @@ export async function generateIndividualMarkdownFiles(
           // buildFallbackPath and the preserveDirectoryStructure contract (the URL
           // pathname otherwise retains the route base).
           if (!preserveDirectoryStructure && isNonEmptyString(sectionRouteBasePath)) {
-            const prefix = `${sectionRouteBasePath.replace(/^\/+|\/+$/g, '')}/`;
+            const prefix = `${trimSlashes(sectionRouteBasePath)}/`;
             if (cleanPathname.startsWith(prefix)) {
               cleanPathname = cleanPathname.slice(prefix.length);
             }
@@ -511,18 +502,7 @@ export async function generateIndividualMarkdownFiles(
             : undefined;
 
     if (frontMatterOverride !== undefined) {
-      const override = frontMatterOverride.trim().replace(/^\/+|\/+$/g, '');
-      if (isNonEmptyString(override)) {
-        if (override.includes('/')) {
-          // Nested: mirror the slug's own directory structure.
-          relativePath = override + '.md';
-        } else {
-          // Simple: replace just the filename, keeping the directory.
-          const pathParts = relativePath.replace(/\.md$/, '').split('/');
-          pathParts[pathParts.length - 1] = override;
-          relativePath = pathParts.join('/') + '.md';
-        }
-      }
+      relativePath = applyFrontMatterPathOverride(relativePath, frontMatterOverride);
     }
 
     // Trim any leading/trailing whitespace from the path, and drop '.', '..'
@@ -1048,6 +1028,23 @@ export async function generateLLMFiles(
   }
 }
 
+async function collectMarkdownFiles(
+  dir: string,
+  siteDir: string,
+  ignoreFiles: string[],
+  docsDir: string,
+  warnOnIgnoredFiles: boolean,
+  missingLabel: string,
+): Promise<string[]> {
+  try {
+    await fs.access(dir);
+    return await readMarkdownFiles(dir, siteDir, ignoreFiles, docsDir, warnOnIgnoredFiles);
+  } catch {
+    logger.warn(`${missingLabel} directory not found: ${dir}`);
+    return [];
+  }
+}
+
 /**
  * Collect all document files from docs directory and optionally blog
  * @param context - Plugin context
@@ -1067,43 +1064,31 @@ export async function collectDocFiles(context: PluginContext): Promise<string[]>
   // Process each docs section
   for (const section of docsSections) {
     const fullDocsDir = path.join(siteDir, section.path);
-
-    try {
-      await fs.access(fullDocsDir);
-
-      // Collect all markdown files from this section's directory
-      const docFiles = await readMarkdownFiles(
+    allDocFiles.push(
+      ...(await collectMarkdownFiles(
         fullDocsDir,
         siteDir,
         ignoreFiles,
         section.path,
         warnOnIgnoredFiles,
-      );
-      allDocFiles.push(...docFiles);
-    } catch {
-      logger.warn(`Docs directory not found: ${fullDocsDir}`);
-    }
+        'Docs',
+      )),
+    );
   }
 
   // Process blog if enabled
   if (includeBlog) {
     const blogDir = path.join(siteDir, blogDirOption);
-
-    try {
-      await fs.access(blogDir);
-
-      // Collect all markdown files from blog directory
-      const blogFiles = await readMarkdownFiles(
+    allDocFiles.push(
+      ...(await collectMarkdownFiles(
         blogDir,
         siteDir,
         ignoreFiles,
         blogDirOption,
         warnOnIgnoredFiles,
-      );
-      allDocFiles.push(...blogFiles);
-    } catch {
-      logger.warn(`Blog directory not found: ${blogDir}`);
-    }
+        'Blog',
+      )),
+    );
   }
 
   return allDocFiles;

@@ -145,6 +145,16 @@ const TAG_ATTRS =
   /(?:\s+[^\s=/>]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\}|[^\s>"'{][^\s>]*))?)*\s*/
     .source;
 
+/** Remove every JSX usage of a partial component, with or without children. */
+function removePartialComponentUsage(content: string, componentName: string): string {
+  const escapedComponentName = escapeRegex(componentName);
+  const jsxRegex = new RegExp(
+    `<${escapedComponentName}${TAG_ATTRS}\\/?>(?:[\\s\\S]*?<\\/${escapedComponentName}>)?`,
+    'gm',
+  );
+  return content.replace(jsxRegex, '');
+}
+
 /**
  * Regex source matching one ES import statement on its own line(s): `import
  * X from '...'`, `import { a, b } from '...'` (braces may span lines),
@@ -244,18 +254,11 @@ export async function resolvePartialImports(
         const chain = Array.from(importChain).join(' -> ');
         logger.error(`Circular import detected: ${chain} -> ${partialPath}`);
 
-        // Escape special regex characters in component name
-        const escapedComponentName = escapeRegex(componentName);
-
         // Remove the import statement to prevent infinite recursion
         removeStatement(statement);
 
         // Remove JSX usage of this component
-        const jsxRegex = new RegExp(
-          `<${escapedComponentName}${TAG_ATTRS}\\/?>(?:[\\s\\S]*?<\\/${escapedComponentName}>)?`,
-          'gm',
-        );
-        resolved = resolved.replace(jsxRegex, '');
+        resolved = removePartialComponentUsage(resolved, componentName);
 
         continue;
       }
@@ -316,20 +319,8 @@ export async function resolvePartialImports(
 
       // Remove both the import statement AND the JSX usage even if partial can't be resolved
       // This prevents leaving broken references in the output
-
-      // Escape special regex characters in component name
-      const escapedComponentName = escapeRegex(componentName);
-
-      // Remove the import statement
       removeStatement(statement);
-
-      // Remove JSX usage of this component
-      // Handle both self-closing tags (<Component />) and regular tags with content (<Component>...</Component>)
-      const jsxRegex = new RegExp(
-        `<${escapedComponentName}${TAG_ATTRS}\\/?>(?:[\\s\\S]*?<\\/${escapedComponentName}>)?`,
-        'gm',
-      );
-      resolved = resolved.replace(jsxRegex, '');
+      resolved = removePartialComponentUsage(resolved, componentName);
     }
   }
 

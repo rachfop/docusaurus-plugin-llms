@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "ignorePatterns": [
+    ".claude/**",
     "lib/**",
     "test-docs/**",
     "test-output/**",

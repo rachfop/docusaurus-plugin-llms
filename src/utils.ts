@@ -6,7 +6,7 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 import * as crypto from 'crypto';
 import { minimatch } from 'minimatch';
-import { PluginOptions } from './types';
+import { DocsSection, PluginOptions } from './types';
 import {
   isDefined,
   isNonEmptyString,
@@ -44,6 +44,16 @@ const MAX_PATH_LENGTH_UNIX = 4096;
 export function normalizePath(filePath: string): string {
   validateString(filePath, 'filePath');
   return filePath.replace(/\\/g, '/');
+}
+
+/** Remove any trailing forward slashes from a path or URL. */
+export function stripTrailingSlashes(value: string): string {
+  return value.replace(/\/+$/, '');
+}
+
+/** Remove leading and trailing forward slashes from a path segment. */
+export function trimSlashes(value: string): string {
+  return value.replace(/^\/+|\/+$/g, '');
 }
 
 /**
@@ -115,6 +125,43 @@ export function isUnsafeOutputPath(filePath: string): boolean {
 }
 
 /**
+ * Check whether a file matches a glob pattern against its site-relative path
+ * or against its path relative to each docs section.
+ * @param filePath - Path to the file
+ * @param pattern - Glob pattern to test
+ * @param baseDir - Base directory (site root) for relative paths
+ * @param docsDir - Docs directory name (e.g., 'docs')
+ * @param docsSections - Configured docs sections, when there is more than one
+ * @returns Whether the file matches the pattern
+ */
+export function matchesFilePattern(
+  filePath: string,
+  pattern: string,
+  baseDir: string,
+  docsDir: string,
+  docsSections?: DocsSection[],
+): boolean {
+  const minimatchOptions = { matchBase: true };
+
+  // Get site-relative path (e.g., "docs/quickstart/file.md")
+  const siteRelativePath = normalizePath(path.relative(baseDir, filePath));
+  if (minimatch(siteRelativePath, pattern, minimatchOptions)) {
+    return true;
+  }
+
+  // Get the path relative to every configured section, not just the first.
+  const resolvedFile = path.resolve(filePath);
+  const sectionPaths = docsSections?.length ? docsSections.map((s) => s.path) : [docsDir];
+
+  return sectionPaths.some((sectionPath) => {
+    const docsBaseDir = path.resolve(path.join(baseDir, sectionPath));
+    if (!resolvedFile.startsWith(docsBaseDir)) return false;
+    const docsRelativePath = normalizePath(path.relative(docsBaseDir, resolvedFile));
+    return minimatch(docsRelativePath, pattern, minimatchOptions);
+  });
+}
+
+/**
  * Check if a file should be ignored based on glob patterns
  * Matches against both site-relative and docs-relative paths
  * @param filePath - Path to the file
@@ -133,31 +180,7 @@ export function shouldIgnoreFile(
     return false;
   }
 
-  const minimatchOptions = { matchBase: true };
-
-  // Get site-relative path (e.g., "docs/quickstart/file.md")
-  const siteRelativePath = normalizePath(path.relative(baseDir, filePath));
-
-  // Get docs-relative path (e.g., "quickstart/file.md")
-  const docsBaseDir = path.resolve(path.join(baseDir, docsDir));
-  const resolvedFile = path.resolve(filePath);
-  const docsRelativePath = resolvedFile.startsWith(docsBaseDir)
-    ? normalizePath(path.relative(docsBaseDir, resolvedFile))
-    : null;
-
-  return ignorePatterns.some((pattern) => {
-    // Try matching against site-relative path
-    if (minimatch(siteRelativePath, pattern, minimatchOptions)) {
-      return true;
-    }
-
-    // Try matching against docs-relative path if available
-    if (docsRelativePath && minimatch(docsRelativePath, pattern, minimatchOptions)) {
-      return true;
-    }
-
-    return false;
-  });
+  return ignorePatterns.some((pattern) => matchesFilePattern(filePath, pattern, baseDir, docsDir));
 }
 
 /**
@@ -410,7 +433,7 @@ export function ensureUniqueIdentifier(
  */
 export function getSiteBasePath(siteUrl: string): string {
   try {
-    return new URL(siteUrl).pathname.replace(/\/+$/, '');
+    return stripTrailingSlashes(new URL(siteUrl).pathname);
   } catch {
     return '';
   }
@@ -482,7 +505,35 @@ export function decodeUrlPathSegments(urlPath: string): string {
  * @returns Absolute URL string
  */
 export function joinSiteRelativeUrl(siteUrl: string, relativePath: string): string {
-  return `${siteUrl.replace(/\/+$/, '')}/${relativePath.replace(/^\/+/, '')}`;
+  return `${stripTrailingSlashes(siteUrl)}/${relativePath.replace(/^\/+/, '')}`;
+}
+
+/**
+ * Append .md to a URL per the llmstxt.org spec, stripping any trailing
+ * slashes first. URLs that already end with .md are returned unchanged.
+ */
+export function applyMdExtension(url: string): string {
+  const stripped = stripTrailingSlashes(url);
+  if (stripped.endsWith('.md')) return stripped;
+  // A bare origin ('https://site.com/') must keep its slash: appending .md
+  // would produce 'https://site.com.md'.
+  if (/^[a-z][a-z0-9+.-]*:\/\/[^/]+$/i.test(stripped)) return `${stripped}/`;
+  return `${stripped}.md`;
+}
+
+/**
+ * Convert an absolute URL to an origin-relative one, keeping the path (which
+ * includes the site's baseUrl), query, and fragment, for example
+ * `https://site.com/docs/page.md` → `/docs/page.md`. Non-absolute or unparseable
+ * values are returned unchanged.
+ */
+export function toRelativeUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return url;
+  }
 }
 
 /**
@@ -500,7 +551,7 @@ export function joinSiteUrl(siteUrl: string, routePath: string): string {
   const path = routePath.startsWith('/') ? routePath : `/${routePath}`;
   try {
     const base = new URL(siteUrl);
-    const basePath = base.pathname.replace(/\/+$/, ''); // '' for root, '/docs' otherwise
+    const basePath = stripTrailingSlashes(base.pathname); // '' for root, '/docs' otherwise
     const full =
       basePath && path !== basePath && !path.startsWith(`${basePath}/`)
         ? `${basePath}${path}`
@@ -508,6 +559,6 @@ export function joinSiteUrl(siteUrl: string, routePath: string): string {
     return `${base.origin}${full}`;
   } catch {
     // Malformed siteUrl. String-concatenate; siteUrl retains its baseUrl.
-    return `${siteUrl.replace(/\/+$/, '')}${path}`;
+    return `${stripTrailingSlashes(siteUrl)}${path}`;
   }
 }

@@ -5,8 +5,7 @@
 import * as path from 'path';
 import * as fs from 'fs/promises';
 import matter from 'gray-matter';
-import { minimatch } from 'minimatch';
-import { DocInfo, DocsSection, PluginContext } from './types';
+import { DocInfo, PluginContext } from './types';
 import { maskCodeSegments } from './content';
 import {
   readFile,
@@ -26,6 +25,9 @@ import {
   encodeUrlPathSegments,
   getSiteBasePath,
   stripSiteBasePath,
+  matchesFilePattern,
+  stripTrailingSlashes,
+  trimSlashes,
 } from './utils';
 
 /**
@@ -47,7 +49,7 @@ export function getBlogFileRoutePath(blogRelativePath: string): string {
   const routePath = match?.groups
     ? `${match.groups.date.replace(/-/g, '/')}/${match.groups.folder}${match.groups.text}`
     : blogRelativePath.replace(/(?:\/index)?(?:\.mdx?)?$/, '');
-  return routePath.replace(/^\/+|\/+$/g, '');
+  return trimSlashes(routePath);
 }
 
 /**
@@ -82,7 +84,7 @@ export function resolveDocSlugPath(
 ): string | undefined {
   const trimmedSlug = isNonEmptyString(slug) ? slug.trim() : '';
   if (trimmedSlug.startsWith('/')) {
-    return trimmedSlug.replace(/^\/+|\/+$/g, '');
+    return trimSlashes(trimmedSlug);
   }
   const base =
     trimmedSlug ||
@@ -90,10 +92,7 @@ export function resolveDocSlugPath(
   if (!base) return undefined;
   const dirName = path.posix.dirname(sectionRelativePath);
   const parentDir = dirName === '.' ? '' : stripPathNumberPrefixes(dirName);
-  return path.posix
-    .join(parentDir || '.', base)
-    .replace(/^\.$/, '')
-    .replace(/^\/+|\/+$/g, '');
+  return trimSlashes(path.posix.join(parentDir || '.', base).replace(/^\.$/, ''));
 }
 
 /**
@@ -226,9 +225,7 @@ export async function processMarkdownFile(
 
     // linkPath is filesystem-relative while pathPrefix is a route, so strip
     // the section's own filesystem path first when the two differ.
-    const cleanSectionPath = isNonEmptyString(sectionPath)
-      ? sectionPath.replace(/^\/+|\/+$/g, '')
-      : '';
+    const cleanSectionPath = isNonEmptyString(sectionPath) ? trimSlashes(sectionPath) : '';
     if (cleanSectionPath) {
       if (linkPath.startsWith(`${cleanSectionPath}/`)) {
         linkPath = linkPath.substring(`${cleanSectionPath}/`.length);
@@ -243,7 +240,7 @@ export async function processMarkdownFile(
         : normalizedPath;
       if (isBlogFile) {
         linkPath = isNonEmptyString(data.slug)
-          ? data.slug.trim().replace(/^\/+|\/+$/g, '')
+          ? trimSlashes(data.slug.trim())
           : getBlogFileRoutePath(sectionRelativePath);
       } else {
         linkPath = resolveDocSlugPath(sectionRelativePath, data.slug, data.id) ?? linkPath;
@@ -252,7 +249,7 @@ export async function processMarkdownFile(
 
     // pathPrefix may carry a trailing slash (e.g. docsDir: 'foo/'); normalize it
     // so prefix matching and URL assembly never produce a doubled slash (#43).
-    const cleanPrefix = pathPrefix ? pathPrefix.replace(/\/+$/, '') : pathPrefix;
+    const cleanPrefix = stripTrailingSlashes(pathPrefix);
 
     // linkPath might include the pathPrefix (e.g., "docs/api/core")
     // Remove the pathPrefix before applying transformations, then add it back later
@@ -270,7 +267,7 @@ export async function processMarkdownFile(
     let transformedPathPrefix = cleanPrefix;
     if (
       cleanPrefix &&
-      pathTransformation?.ignorePaths?.some((p) => p.replace(/\/+$/, '') === cleanPrefix)
+      pathTransformation?.ignorePaths?.some((p) => stripTrailingSlashes(p) === cleanPrefix)
     ) {
       transformedPathPrefix = '';
     }
@@ -407,13 +404,13 @@ function scopeRoutesToVersion(
   routePrefix?: string,
   siblingPrefixes?: string[],
 ): string[] {
-  const prefix = routePrefix ? routePrefix.replace(/\/+$/, '') : '';
+  const prefix = routePrefix ? stripTrailingSlashes(routePrefix) : '';
   if (prefix) {
     return routesPaths.filter((route) => isRouteUnder(stripSiteBasePath(route, basePath), prefix));
   }
 
   const siblings = (siblingPrefixes ?? [])
-    .map((sibling) => sibling.replace(/\/+$/, ''))
+    .map((sibling) => stripTrailingSlashes(sibling))
     .filter(Boolean);
   if (siblings.length === 0) return routesPaths;
 
@@ -431,11 +428,11 @@ function scopeRoutesToVersion(
  * stable/non-versioned route over a versioned one like /nightly/...).
  */
 function findMatchingRoute(routesPaths: string[], tail: string): string | undefined {
-  const normalized = tail.toLowerCase().replace(/\/+$/, '');
+  const normalized = stripTrailingSlashes(tail.toLowerCase());
   if (!normalized) return undefined;
 
   const matches = routesPaths.filter((route) => {
-    const r = route.toLowerCase().replace(/\/+$/, '');
+    const r = stripTrailingSlashes(route.toLowerCase());
     return r === `/${normalized}` || r.endsWith(`/${normalized}`);
   });
 
@@ -490,9 +487,8 @@ async function resolveDocumentUrl(
   });
   const { blogDir = 'blog', blogRouteBasePath = 'blog' } = context.options;
   const isBlogFile = !matchedSection && filePath.startsWith(path.join(baseDir, blogDir) + path.sep);
-  const sectionFsPath = (matchedSection?.path ?? (isBlogFile ? blogDir : context.docsDir)).replace(
-    /^\/+|\/+$/g,
-    '',
+  const sectionFsPath = trimSlashes(
+    matchedSection?.path ?? (isBlogFile ? blogDir : context.docsDir),
   );
 
   // In multi-version mode, restrict matching to routes owned by this version so
@@ -511,11 +507,11 @@ async function resolveDocumentUrl(
 
   // The section's root route, relative to the baseUrl. Routes beneath it
   // belong to this section; the blog isn't versioned.
-  const cleanBlogBase = blogRouteBasePath.replace(/^\/+|\/+$/g, '');
+  const cleanBlogBase = trimSlashes(blogRouteBasePath);
   const cleanSectionBase = isBlogFile
     ? cleanBlogBase
-    : (matchedSection?.routeBasePath ?? '').replace(/^\/+|\/+$/g, '');
-  const versionPrefix = context.routePrefix ? context.routePrefix.replace(/^\/+|\/+$/g, '') : '';
+    : trimSlashes(matchedSection?.routeBasePath ?? '');
+  const versionPrefix = context.routePrefix ? trimSlashes(context.routePrefix) : '';
   const sectionBase = `/${[isBlogFile ? '' : versionPrefix, cleanSectionBase].filter(Boolean).join('/')}`;
   const isUnderSectionBase = (r: string) =>
     isRouteUnder(stripSiteBasePath(r, basePath), sectionBase);
@@ -550,7 +546,7 @@ async function resolveDocumentUrl(
   const findRootRoute = (): string | undefined => {
     for (const routes of routeLists) {
       const rootMatch = routes.find(
-        (r) => stripSiteBasePath(r.replace(/\/+$/, '') || '/', basePath) === sectionBase,
+        (r) => stripSiteBasePath(stripTrailingSlashes(r) || '/', basePath) === sectionBase,
       );
       if (rootMatch) return rootMatch;
     }
@@ -590,7 +586,7 @@ async function resolveDocumentUrl(
     if (isBlogFile) {
       // A blog slug is relative to the blog's routeBasePath, wherever the
       // file lives.
-      if (isNonEmptyString(slug)) overrideTails.push(slug.trim().replace(/^\/+|\/+$/g, ''));
+      if (isNonEmptyString(slug)) overrideTails.push(trimSlashes(slug.trim()));
     } else {
       // Slug first, then id, each resolved the way Docusaurus resolves it.
       for (const override of [
@@ -668,40 +664,6 @@ async function getLocalizedFilePath(filePath: string, context: PluginContext): P
  * @param includeUnmatched - Whether to include unmatched files
  * @returns Processed files
  */
-/**
- * Helper function to check if a file matches a pattern
- * Tries matching against multiple path variants for better usability
- */
-function matchesPattern(
-  file: string,
-  pattern: string,
-  siteDir: string,
-  docsDir: string,
-  docsSections?: DocsSection[],
-): boolean {
-  const minimatchOptions = { matchBase: true };
-
-  // Get site-relative path (e.g., "docs/quickstart/file.md")
-  const siteRelativePath = normalizePath(path.relative(siteDir, file));
-
-  // Try matching against site-relative path
-  if (minimatch(siteRelativePath, pattern, minimatchOptions)) {
-    return true;
-  }
-
-  // Get docs-relative path (e.g., "quickstart/file.md") against every
-  // configured section, not just the first.
-  const resolvedFile = path.resolve(file);
-  const sectionPaths = docsSections?.length ? docsSections.map((s) => s.path) : [docsDir];
-
-  return sectionPaths.some((sectionPath) => {
-    const docsBaseDir = path.resolve(path.join(siteDir, sectionPath));
-    if (!resolvedFile.startsWith(docsBaseDir)) return false;
-    const docsRelativePath = normalizePath(path.relative(docsBaseDir, resolvedFile));
-    return minimatch(docsRelativePath, pattern, minimatchOptions);
-  });
-}
-
 export async function processFilesWithPatterns(
   context: PluginContext,
   allFiles: string[],
@@ -719,7 +681,7 @@ export async function processFilesWithPatterns(
   if (includePatterns.length > 0) {
     filteredFiles = allFiles.filter((file) => {
       return includePatterns.some((pattern) =>
-        matchesPattern(file, pattern, siteDir, docsDir, docsSections),
+        matchesFilePattern(file, pattern, siteDir, docsDir, docsSections),
       );
     });
   }
@@ -728,7 +690,7 @@ export async function processFilesWithPatterns(
   if (ignorePatterns.length > 0) {
     filteredFiles = filteredFiles.filter((file) => {
       return !ignorePatterns.some((pattern) =>
-        matchesPattern(file, pattern, siteDir, docsDir, docsSections),
+        matchesFilePattern(file, pattern, siteDir, docsDir, docsSections),
       );
     });
   }
@@ -743,7 +705,8 @@ export async function processFilesWithPatterns(
     for (const pattern of orderPatterns) {
       const matchingFiles = filteredFiles.filter((file) => {
         return (
-          matchesPattern(file, pattern, siteDir, docsDir, docsSections) && !matchedFiles.has(file)
+          matchesFilePattern(file, pattern, siteDir, docsDir, docsSections) &&
+          !matchedFiles.has(file)
         );
       });
 

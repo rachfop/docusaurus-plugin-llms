@@ -26,6 +26,8 @@ import {
   isNonEmptyArray,
   isUnsafeOutputPath,
   buildImageAssetMap,
+  stripTrailingSlashes,
+  trimSlashes,
 } from './utils';
 
 /**
@@ -77,16 +79,24 @@ function validateCustomFileCollisions(
 }
 
 /**
- * Validate an `includeOrder` value (top-level or per-version).
- * @param includeOrder - The value to check
+ * Validate an optional array-of-strings option (top-level or per-version).
+ * @param value - The value to check
  * @param label - Option name used in error messages
+ * @param requireNonEmpty - Whether an omitted or empty array is an error
  */
-function validateIncludeOrder(includeOrder: unknown, label: string): void {
-  if (includeOrder === undefined) return;
-  if (!Array.isArray(includeOrder)) {
+function validateStringArray(
+  value: unknown,
+  label: string,
+  requireNonEmpty: boolean = false,
+): void {
+  if (value === undefined && !requireNonEmpty) return;
+  if (requireNonEmpty && (!Array.isArray(value) || value.length === 0)) {
+    throw new Error(`${label} must be a non-empty array`);
+  }
+  if (!Array.isArray(value)) {
     throw new Error(`${label} must be an array`);
   }
-  if (!includeOrder.every((item) => typeof item === 'string')) {
+  if (!value.every((item) => typeof item === 'string')) {
     throw new Error(`${label} must contain only strings`);
   }
 }
@@ -146,12 +156,7 @@ function validateCustomLLMFiles(customLLMFiles: unknown, label: string): void {
     }
     validateOutputPath(file.filename, `${at}.filename`);
 
-    if (!isNonEmptyArray(file.includePatterns)) {
-      throw new Error(`${at}.includePatterns must be a non-empty array`);
-    }
-    if (!file.includePatterns.every((item) => typeof item === 'string')) {
-      throw new Error(`${at}.includePatterns must contain only strings`);
-    }
+    validateStringArray(file.includePatterns, `${at}.includePatterns`, true);
 
     if (typeof file.fullContent !== 'boolean') {
       throw new Error(`${at}.fullContent must be a boolean`);
@@ -166,23 +171,8 @@ function validateCustomLLMFiles(customLLMFiles: unknown, label: string): void {
       throw new Error(`${at}.description must be a non-empty string`);
     }
 
-    if (file.ignorePatterns !== undefined) {
-      if (!Array.isArray(file.ignorePatterns)) {
-        throw new Error(`${at}.ignorePatterns must be an array`);
-      }
-      if (!file.ignorePatterns.every((item) => typeof item === 'string')) {
-        throw new Error(`${at}.ignorePatterns must contain only strings`);
-      }
-    }
-
-    if (file.orderPatterns !== undefined) {
-      if (!Array.isArray(file.orderPatterns)) {
-        throw new Error(`${at}.orderPatterns must be an array`);
-      }
-      if (!file.orderPatterns.every((item) => typeof item === 'string')) {
-        throw new Error(`${at}.orderPatterns must contain only strings`);
-      }
-    }
+    validateStringArray(file.ignorePatterns, `${at}.ignorePatterns`);
+    validateStringArray(file.orderPatterns, `${at}.orderPatterns`);
 
     if (file.includeUnmatchedLast !== undefined && typeof file.includeUnmatchedLast !== 'boolean') {
       throw new Error(`${at}.includeUnmatchedLast must be a boolean`);
@@ -204,17 +194,10 @@ function validateCustomLLMFiles(customLLMFiles: unknown, label: string): void {
  * @throws Error if any option is invalid
  */
 function validatePluginOptions(options: PluginOptions): void {
-  validateIncludeOrder(options.includeOrder, 'includeOrder');
+  validateStringArray(options.includeOrder, 'includeOrder');
 
   // Validate ignoreFiles
-  if (options.ignoreFiles !== undefined) {
-    if (!Array.isArray(options.ignoreFiles)) {
-      throw new Error('ignoreFiles must be an array');
-    }
-    if (!options.ignoreFiles.every((item) => typeof item === 'string')) {
-      throw new Error('ignoreFiles must contain only strings');
-    }
-  }
+  validateStringArray(options.ignoreFiles, 'ignoreFiles');
 
   // Validate pathTransformation
   if (isDefined(options.pathTransformation)) {
@@ -223,24 +206,8 @@ function validatePluginOptions(options: PluginOptions): void {
     }
 
     const { ignorePaths, addPaths } = options.pathTransformation;
-
-    if (ignorePaths !== undefined) {
-      if (!Array.isArray(ignorePaths)) {
-        throw new Error('pathTransformation.ignorePaths must be an array');
-      }
-      if (!ignorePaths.every((item) => typeof item === 'string')) {
-        throw new Error('pathTransformation.ignorePaths must contain only strings');
-      }
-    }
-
-    if (addPaths !== undefined) {
-      if (!Array.isArray(addPaths)) {
-        throw new Error('pathTransformation.addPaths must be an array');
-      }
-      if (!addPaths.every((item) => typeof item === 'string')) {
-        throw new Error('pathTransformation.addPaths must contain only strings');
-      }
-    }
+    validateStringArray(ignorePaths, 'pathTransformation.ignorePaths');
+    validateStringArray(addPaths, 'pathTransformation.addPaths');
   }
 
   // Validate boolean options
@@ -302,24 +269,10 @@ function validatePluginOptions(options: PluginOptions): void {
   }
 
   // Validate keepFrontMatter
-  if (options.keepFrontMatter !== undefined) {
-    if (!Array.isArray(options.keepFrontMatter)) {
-      throw new Error('keepFrontMatter must be an array');
-    }
-    if (!options.keepFrontMatter.every((item) => typeof item === 'string')) {
-      throw new Error('keepFrontMatter must contain only strings');
-    }
-  }
+  validateStringArray(options.keepFrontMatter, 'keepFrontMatter');
 
   // Validate preserveComponents
-  if (options.preserveComponents !== undefined) {
-    if (!Array.isArray(options.preserveComponents)) {
-      throw new Error('preserveComponents must be an array');
-    }
-    if (!options.preserveComponents.every((item) => typeof item === 'string')) {
-      throw new Error('preserveComponents must contain only strings');
-    }
-  }
+  validateStringArray(options.preserveComponents, 'preserveComponents');
 
   // Validate logLevel
   if (options.logLevel !== undefined) {
@@ -387,7 +340,7 @@ function validatePluginOptions(options: PluginOptions): void {
           isDefined(version.customLLMFiles) ? version.customLLMFiles : undefined,
           `versions[${index}].customLLMFiles`,
         );
-        validateIncludeOrder(
+        validateStringArray(
           isDefined(version.includeOrder) ? version.includeOrder : undefined,
           `versions[${index}].includeOrder`,
         );
@@ -432,12 +385,14 @@ function validatePluginOptions(options: PluginOptions): void {
  * trailing slashes. The root version normalizes to '' (the site root).
  */
 function normalizeVersionPath(rawPath: string): string {
-  return rawPath.replace(/^\/+|\/+$/g, '');
+  return trimSlashes(rawPath);
 }
 
 /** Normalize a site-relative directory ('./docs/', 'docs\\x') for comparison. */
 function normalizeSiteDir(dir: string): string {
-  return path.posix.normalize(dir.replace(/\\/g, '/')).replace(/^(\.\/)+|\/+$/g, '');
+  return stripTrailingSlashes(
+    path.posix.normalize(dir.replace(/\\/g, '/')).replace(/^(\.\/)+/, ''),
+  );
 }
 
 /** A version whose defaults have been resolved against the top-level options. */
@@ -823,7 +778,7 @@ export default function docusaurusPluginLLMs(
   // A trailing slash on siteConfig.url would double up with baseUrl
   // ('https://site.com/' + '/docs' → 'https://site.com//docs') and leak '//'
   // into every generated URL, mismatching sitemap.xml.
-  const normalizedSiteUrl = (siteConfig.url || '').replace(/\/+$/, '');
+  const normalizedSiteUrl = stripTrailingSlashes(siteConfig.url || '');
   const siteUrl = normalizedSiteUrl + normalizedBaseUrl;
 
   // Create a plugin context object with processed options
