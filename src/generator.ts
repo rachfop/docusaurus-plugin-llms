@@ -4,14 +4,7 @@
 
 import * as path from 'path';
 import * as fs from 'fs/promises';
-import {
-  CustomLLMFile,
-  DocInfo,
-  DocsSection,
-  MarkdownFormat,
-  MarkdownPathRegistry,
-  PluginContext,
-} from './types';
+import { CustomLLMFile, DocInfo, DocsSection, MarkdownPathRegistry, PluginContext } from './types';
 import {
   writeFile,
   readMarkdownFiles,
@@ -378,7 +371,7 @@ export async function generateIndividualMarkdownFiles(
   },
   unversionedOutputDir?: string,
   useRelativeUrls: boolean = false,
-  markdownFormat: MarkdownFormat = 'mdx',
+  markdownFormat: PluginContext['markdownFormat'] = 'mdx',
 ): Promise<DocInfo[]> {
   const updatedDocs: DocInfo[] = [];
   const plannedDocs: Array<{
@@ -649,20 +642,11 @@ export async function generateIndividualMarkdownFiles(
   const writtenPlans = new Set<number>();
 
   const rewritePlan = (doc: DocInfo, targets: ReadonlyMap<string, string>) => {
-    // Docusaurus parses a document as MDX unless the site's markdown.format is
-    // 'md', or 'detect' and the file is not .mdx. MDX has no indented code.
     const mdx =
-      markdownFormat === 'mdx' || (markdownFormat === 'detect' && /\.mdx$/i.test(doc.path));
-    return {
-      content: rewriteRelativeDocLinks(doc.content, doc.path, targets, useRelativeUrls, mdx),
-      description: rewriteRelativeDocLinks(
-        doc.description || '',
-        doc.path,
-        targets,
-        useRelativeUrls,
-        mdx,
-      ),
-    };
+      markdownFormat !== 'md' && (markdownFormat !== 'detect' || /\.mdx$/i.test(doc.path));
+    const rewrite = (text: string) =>
+      rewriteRelativeDocLinks(text, doc.path, targets, useRelativeUrls, mdx);
+    return { content: rewrite(doc.content), description: rewrite(doc.description || '') };
   };
 
   const writePlan = async (index: number, content: string, description: string) => {

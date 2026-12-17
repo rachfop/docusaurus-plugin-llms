@@ -13,14 +13,7 @@
 import * as path from 'path';
 import * as fs from 'fs';
 import type { LoadContext, Plugin, Props } from '@docusaurus/types';
-import {
-  PluginOptions,
-  PluginContext,
-  CustomLLMFile,
-  DocsSection,
-  MarkdownFormat,
-  VersionConfig,
-} from './types';
+import { PluginOptions, PluginContext, CustomLLMFile, DocsSection, VersionConfig } from './types';
 import { collectDocFiles, generateLLMFiles } from './generator';
 import {
   setLogLevel,
@@ -732,12 +725,6 @@ function getLocalizedDirs(
   return dirs;
 }
 
-/** The site's `markdown.format`, which Docusaurus defaults to `'mdx'`. */
-function readMarkdownFormat(siteConfig: unknown): MarkdownFormat {
-  const format = (siteConfig as { markdown?: { format?: unknown } } | undefined)?.markdown?.format;
-  return format === 'md' || format === 'detect' ? format : 'mdx';
-}
-
 /**
  * A Docusaurus plugin to generate LLM-friendly documentation following
  * the llmstxt.org standard
@@ -879,7 +866,7 @@ export default function docusaurusPluginLLMs(
       rewriteImageUrls,
       useRelativeUrls,
     },
-    markdownFormat: readMarkdownFormat(siteConfig),
+    markdownFormat: siteConfig.markdown?.format,
   };
 
   return {

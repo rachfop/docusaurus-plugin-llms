@@ -37,14 +37,11 @@ function listItemContentIndent(line: string): number | undefined {
 }
 
 /**
- * Content column of the innermost list item that can hold a line indented by
- * `indent` columns.
+ * Content column of the innermost list item that can hold the next line.
  *
  * Blank lines stay inside an item. A block that starts at column zero and is
- * not a list item ends the item above it, so the scan stops there. A line
- * indented less than an item's content column does not belong to that item
- * (it starts a sibling item, for instance), so the scan moves on to the items
- * that enclose it, whose markers sit further left.
+ * not a list item ends the item above it, so the scan stops there. Items
+ * whose content starts right of `indent` cannot hold the line.
  */
 function enclosingListContentIndent(
   linesBefore: readonly string[],
@@ -57,64 +54,14 @@ function enclosingListContentIndent(
     const contentIndent = listItemContentIndent(line);
     if (contentIndent !== undefined) {
       const markerIndent = indentWidth(/^[ \t]*/.exec(line)?.[0] ?? '');
-      if (markerIndent < markerLimit) {
-        if (contentIndent <= indent) return contentIndent;
-        markerLimit = markerIndent;
-      }
-      if (markerIndent === 0) return undefined;
+      if (markerIndent >= markerLimit) continue;
+      if (contentIndent <= indent) return contentIndent;
+      markerLimit = markerIndent;
       continue;
     }
     if (!/^[ \t]/.test(line)) return undefined;
   }
   return undefined;
-}
-
-/** HTML block start conditions 6 and 7 (CommonMark), which end at a blank line. */
-const htmlBlockTagNames = new Set(
-  (
-    'address article aside base basefont blockquote body caption center col colgroup dd ' +
-    'details dialog dir div dl dt fieldset figcaption figure footer form frame frameset h1 ' +
-    'h2 h3 h4 h5 h6 head header hr html iframe legend li link main menu menuitem nav ' +
-    'noframes ol optgroup option p param search section summary table tbody td tfoot th ' +
-    'thead title tr track ul'
-  ).split(' '),
-);
-const htmlBlockTagRe = /^<\/?([A-Za-z][A-Za-z0-9-]*)(?=[\s/>]|$)/;
-const htmlAttributeRe =
-  /(?:\s+[A-Za-z_:][A-Za-z0-9_.:-]*(?:\s*=\s*(?:[^\s"'=<>`]+|'[^']*'|"[^"]*"))?)*/.source;
-const completeHtmlTagLineRe = new RegExp(
-  `^(?:<[A-Za-z][A-Za-z0-9-]*${htmlAttributeRe}\\s*/?>|</[A-Za-z][A-Za-z0-9-]*\\s*>)[ \\t]*$`,
-);
-
-/**
- * Whether `line`, with its container prefix removed and at most three columns
- * of indentation, opens an HTML block that a blank line ends.
- *
- * @param canInterruptParagraph - False when the line directly follows paragraph text
- */
-function opensBlankLineHtmlBlock(line: string, canInterruptParagraph: boolean): boolean {
-  const tag = htmlBlockTagRe.exec(line);
-  if (tag && htmlBlockTagNames.has(tag[1].toLowerCase())) return true;
-  if (!canInterruptParagraph || !completeHtmlTagLineRe.test(line)) return false;
-  return !/^<\/?(?:pre|script|style|textarea)\b/i.test(line);
-}
-
-/**
- * Whether the line after `linesBefore` sits inside an HTML block that started
- * earlier in the same run of non-blank lines. Such lines are raw HTML, never
- * an indented code block.
- */
-function insideHtmlBlock(linesBefore: readonly string[]): boolean {
-  let runStart = linesBefore.length - 1;
-  while (runStart > 0 && /\S/.test(stripBlockquotePrefix(linesBefore[runStart - 1]))) runStart--;
-  for (let index = runStart; index < linesBefore.length - 1; index++) {
-    const line = stripBlockquotePrefix(linesBefore[index]);
-    const indent = indentWidth(/^[ \t]*/.exec(line)?.[0] ?? '');
-    const contentIndent = enclosingListContentIndent(linesBefore.slice(0, index), indent) ?? 0;
-    if (indent < contentIndent || indent - contentIndent > 3) continue;
-    if (opensBlankLineHtmlBlock(line.trimStart(), index === runStart)) return true;
-  }
-  return false;
 }
 
 /**
@@ -145,9 +92,23 @@ function startsIndentedCode(
   const linesBefore = text.slice(0, lineStart).split('\n');
   const previousLine = linesBefore.length >= 2 ? linesBefore[linesBefore.length - 2] : undefined;
   if (insideHtmlBlock(linesBefore)) return false;
-  const contentIndent = enclosingListContentIndent(linesBefore.slice(0, -1), indent);
+  const contentIndent = enclosingListContentIndent(linesBefore, indent);
   if (contentIndent !== undefined) return indent >= contentIndent + 4;
   return !continuesParagraph(previousLine);
+}
+
+/** A line that opens a CommonMark type 6 HTML block, which runs until a blank line. */
+const htmlBlockStartRe =
+  /^ {0,3}<\/?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?:[\s/>]|$)/i;
+
+/** Whether an HTML block opened earlier in the same run of non-blank lines. */
+function insideHtmlBlock(linesBefore: readonly string[]): boolean {
+  for (let index = linesBefore.length - 2; index >= 0; index--) {
+    const line = stripBlockquotePrefix(linesBefore[index]);
+    if (!/\S/.test(line)) return false;
+    if (htmlBlockStartRe.test(line)) return true;
+  }
+  return false;
 }
 
 /** A line that opens a block construct, which a following indented line cannot continue. */
@@ -189,7 +150,6 @@ function splitDestination(destination: string): { pathname: string; suffix: stri
  * @param targets - Site-relative document source paths to generated URLs
  * @param useRelativeUrls - Emit origin-relative rather than absolute URLs
  * @param mdx - The document is parsed as MDX, which has no indented code
- * blocks: only fenced code and inline code stay as written
  */
 export function rewriteRelativeDocLinks(
   content: string,
