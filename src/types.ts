@@ -295,4 +295,6 @@ export interface PluginContext {
   localizedDirs?: Array<{ sourceDir: string; localizedDir: string }>;
   /** Markdown paths already assigned in this version's output directory. */
   markdownPaths?: MarkdownPathRegistry;
+  /** The site's `markdown.format`. */
+  markdownFormat?: 'md' | 'mdx' | 'detect';
 }

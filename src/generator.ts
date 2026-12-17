@@ -371,6 +371,7 @@ export async function generateIndividualMarkdownFiles(
   },
   unversionedOutputDir?: string,
   useRelativeUrls: boolean = false,
+  markdownFormat: PluginContext['markdownFormat'] = 'mdx',
 ): Promise<DocInfo[]> {
   const updatedDocs: DocInfo[] = [];
   const plannedDocs: Array<{
@@ -640,10 +641,13 @@ export async function generateIndividualMarkdownFiles(
   // user's own file.
   const writtenPlans = new Set<number>();
 
-  const rewritePlan = (doc: DocInfo, targets: ReadonlyMap<string, string>) => ({
-    content: rewriteRelativeDocLinks(doc.content, doc.path, targets, useRelativeUrls),
-    description: rewriteRelativeDocLinks(doc.description || '', doc.path, targets, useRelativeUrls),
-  });
+  const rewritePlan = (doc: DocInfo, targets: ReadonlyMap<string, string>) => {
+    const mdx =
+      markdownFormat !== 'md' && (markdownFormat !== 'detect' || /\.mdx$/i.test(doc.path));
+    const rewrite = (text: string) =>
+      rewriteRelativeDocLinks(text, doc.path, targets, useRelativeUrls, mdx);
+    return { content: rewrite(doc.content), description: rewrite(doc.description || '') };
+  };
 
   const writePlan = async (index: number, content: string, description: string) => {
     const planned = plannedDocs[index];
@@ -976,6 +980,7 @@ export async function generateLLMFiles(
       context.markdownPaths,
       outDir,
       useRelativeUrls,
+      context.markdownFormat,
     );
     for (const [index, doc] of unionDocs.entries()) {
       const generated = generatedDocs[index];

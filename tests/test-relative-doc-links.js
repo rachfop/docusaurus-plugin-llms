@@ -10,6 +10,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const plugin = require('../lib/index').default;
+const { rewriteRelativeDocLinks } = require('../lib/links');
 
 let passed = 0;
 let failed = 0;
@@ -95,7 +96,13 @@ function makeSite(useRelativeUrls, extraOptions = {}) {
   const p = plugin(
     {
       siteDir: tmpDir,
-      siteConfig: { title: 'Test', tagline: 'Test docs', url: 'https://example.com', baseUrl: '/' },
+      siteConfig: {
+        title: 'Test',
+        tagline: 'Test docs',
+        url: 'https://example.com',
+        baseUrl: '/',
+        markdown: { format: 'md' },
+      },
       outDir,
     },
     { generateMarkdownFiles: true, useRelativeUrls, ...extraOptions },
@@ -364,6 +371,73 @@ async function testDocsOutsideSiteRoot() {
   }
 }
 
+function testIndentedLinks() {
+  const name = 'Indented links outside code blocks are rewritten';
+  const targets = new Map([['docs/a.md', 'https://example.com/a.md']]);
+  // [content, parsed as MDX, link stays relative]
+  const cases = [
+    ['- Parent:\n    - [A](./a.md)\n    - [A](./a.md)\n', false, false],
+    ['<details>\n<div>\n    Text with a [link](./a.md).\n</div>\n', false, false],
+    ['<FaqItem>\n\n    <div>\n    Text with a [link](./a.md).\n    </div>\n', true, false],
+    ['Intro.\n\n    [Code](./a.md)\n', false, true],
+    ['```md\n    [Fenced](./a.md)\n```\n\n`[Inline](./a.md)`\n', true, true],
+  ];
+  try {
+    for (const [content, mdx, staysRelative] of cases) {
+      const output = rewriteRelativeDocLinks(content, 'docs/page.md', targets, false, mdx);
+      assert.strictEqual(output.includes('(./a.md)'), staysRelative, output);
+    }
+    console.log(`  PASS: ${name}`);
+    passed++;
+  } catch (error) {
+    console.log(`  FAIL: ${name}\n     ${error.message}`);
+    failed++;
+  }
+}
+
+async function testMarkdownFormat() {
+  const name = 'markdown.format decides whether indented text is code';
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'plugin-llms-doc-links-format-'));
+  const outDir = path.join(tmpDir, 'out');
+  fs.mkdirSync(path.join(tmpDir, 'docs'), { recursive: true });
+  for (const file of ['a.md', 'b.mdx']) {
+    fs.writeFileSync(
+      path.join(tmpDir, 'docs', file),
+      `---\ntitle: ${file}\ndescription: Page.\n---\n\nIntro.\n\n    [Link](./a.md)\n`,
+    );
+  }
+  try {
+    // [format, a.md keeps the link, b.mdx keeps the link]
+    for (const [format, mdIsCode, mdxIsCode] of [
+      [undefined, false, false],
+      ['detect', true, false],
+    ]) {
+      const siteConfig = {
+        title: 'Test',
+        url: 'https://example.com',
+        baseUrl: '/',
+        markdown: { format },
+      };
+      const p = plugin({ siteDir: tmpDir, siteConfig, outDir }, { generateMarkdownFiles: true });
+      await p.postBuild({ routesPaths: ['/a', '/b'] });
+      for (const [file, isCode] of [
+        ['a.md', mdIsCode],
+        ['b.md', mdxIsCode],
+      ]) {
+        const page = fs.readFileSync(path.join(outDir, file), 'utf8');
+        assert.strictEqual(page.includes('(./a.md)'), isCode, `${format} ${file}:\n${page}`);
+      }
+    }
+    console.log(`  PASS: ${name}`);
+    passed++;
+  } catch (error) {
+    console.log(`  FAIL: ${name}\n     ${error.message}`);
+    failed++;
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
 async function main() {
   console.log('Testing relative documentation links (#97)...\n');
   await testRelativeDocLinks(false);
@@ -371,6 +445,8 @@ async function main() {
   await testCustomFilesShareTargets();
   await testStandardLinksResolveCustomTargets();
   await testDocsOutsideSiteRoot();
+  testIndentedLinks();
+  await testMarkdownFormat();
   console.log(`\nResults: ${passed} passed, ${failed} failed`);
   if (failed > 0) process.exitCode = 1;
 }
