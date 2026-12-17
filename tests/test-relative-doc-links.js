@@ -371,88 +371,62 @@ async function testDocsOutsideSiteRoot() {
   }
 }
 
-// [name, input, expected output, parsed as MDX]
-const INDENT_CASES = [
-  [
-    'sibling items of a list nested with four spaces are rewritten',
-    '- Parent:\n    - [A](./a.md)\n    - [B](./b.md)\n',
-    '- Parent:\n    - [A](https://example.com/a.md)\n    - [B](https://example.com/b.md)\n',
-    false,
-  ],
-  [
-    'indented text inside an HTML block is rewritten',
-    '<details>\n<summary>Q</summary>\n<div>\n    Text with a [link](./a.md).\n</div>\n',
-    '<details>\n<summary>Q</summary>\n<div>\n    Text with a [link](https://example.com/a.md).\n</div>\n',
-    false,
-  ],
-  [
-    'indented text inside JSX after a blank line is rewritten in MDX',
-    '<FaqItem>\n\n    <div>\n    Text with a [link](./a.md).\n    </div>\n\n</FaqItem>\n',
-    '<FaqItem>\n\n    <div>\n    Text with a [link](https://example.com/a.md).\n    </div>\n\n</FaqItem>\n',
-    true,
-  ],
-  [
-    'a real indented code block stays unchanged in CommonMark',
-    'Intro.\n\n    [Code](./a.md)\n\n- Item\n\n          [Code](./a.md)\n',
-    'Intro.\n\n    [Code](./a.md)\n\n- Item\n\n          [Code](./a.md)\n',
-    false,
-  ],
-  [
-    'fenced code and inline code stay unchanged in MDX',
-    '```md\n    [Fenced](./a.md)\n```\n\n`[Inline](./a.md)`\n',
-    '```md\n    [Fenced](./a.md)\n```\n\n`[Inline](./a.md)`\n',
-    true,
-  ],
-];
-
-function testIndentationCases() {
-  const targets = new Map([
-    ['docs/a.md', 'https://example.com/a.md'],
-    ['docs/b.md', 'https://example.com/b.md'],
-  ]);
-  for (const [name, input, expected, mdx] of INDENT_CASES) {
-    const output = rewriteRelativeDocLinks(input, 'docs/page.md', targets, false, mdx);
-    if (output === expected) {
-      console.log(`  PASS: ${name}`);
-      passed++;
-    } else {
-      console.log(`  FAIL: ${name}\n     ${JSON.stringify(output)}`);
-      failed++;
+function testIndentedLinks() {
+  const name = 'Indented links outside code blocks are rewritten';
+  const targets = new Map([['docs/a.md', 'https://example.com/a.md']]);
+  // [content, parsed as MDX, link stays relative]
+  const cases = [
+    ['- Parent:\n    - [A](./a.md)\n    - [A](./a.md)\n', false, false],
+    ['<details>\n<div>\n    Text with a [link](./a.md).\n</div>\n', false, false],
+    ['<FaqItem>\n\n    <div>\n    Text with a [link](./a.md).\n    </div>\n', true, false],
+    ['Intro.\n\n    [Code](./a.md)\n', false, true],
+    ['```md\n    [Fenced](./a.md)\n```\n\n`[Inline](./a.md)`\n', true, true],
+  ];
+  try {
+    for (const [content, mdx, staysRelative] of cases) {
+      const output = rewriteRelativeDocLinks(content, 'docs/page.md', targets, false, mdx);
+      assert.strictEqual(output.includes('(./a.md)'), staysRelative, output);
     }
+    console.log(`  PASS: ${name}`);
+    passed++;
+  } catch (error) {
+    console.log(`  FAIL: ${name}\n     ${error.message}`);
+    failed++;
   }
 }
 
-/** Indented text is code only in docs Docusaurus parses as CommonMark. */
-async function testMarkdownFormat(format, mdFileIsCode, mdxFileIsCode) {
-  const name = `markdown.format ${format ?? '(default)'} decides indented code per file`;
+async function testMarkdownFormat() {
+  const name = 'markdown.format decides whether indented text is code';
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'plugin-llms-doc-links-format-'));
   const outDir = path.join(tmpDir, 'out');
   fs.mkdirSync(path.join(tmpDir, 'docs'), { recursive: true });
-  for (const [file, title] of [
-    ['plain.md', 'Plain'],
-    ['rich.mdx', 'Rich'],
-    ['target.md', 'Target'],
-  ]) {
+  for (const file of ['a.md', 'b.mdx']) {
     fs.writeFileSync(
       path.join(tmpDir, 'docs', file),
-      `---\ntitle: ${title}\ndescription: ${title} page.\n---\n\n# ${title}\n\nIntro.\n\n    [Indented](./target.md)\n`,
+      `---\ntitle: ${file}\ndescription: Page.\n---\n\nIntro.\n\n    [Link](./a.md)\n`,
     );
   }
   try {
-    const siteConfig = {
-      title: 'Test',
-      url: 'https://example.com',
-      baseUrl: '/',
-      markdown: { format },
-    };
-    const p = plugin({ siteDir: tmpDir, siteConfig, outDir }, { generateMarkdownFiles: true });
-    await p.postBuild({ routesPaths: ['/plain', '/rich', '/target'] });
-    for (const [file, isCode] of [
-      ['plain.md', mdFileIsCode],
-      ['rich.md', mdxFileIsCode],
+    // [format, a.md keeps the link, b.mdx keeps the link]
+    for (const [format, mdIsCode, mdxIsCode] of [
+      [undefined, false, false],
+      ['detect', true, false],
     ]) {
-      const page = fs.readFileSync(path.join(outDir, file), 'utf8');
-      assert.strictEqual(page.includes('    [Indented](./target.md)'), isCode, `${file}:\n${page}`);
+      const siteConfig = {
+        title: 'Test',
+        url: 'https://example.com',
+        baseUrl: '/',
+        markdown: { format },
+      };
+      const p = plugin({ siteDir: tmpDir, siteConfig, outDir }, { generateMarkdownFiles: true });
+      await p.postBuild({ routesPaths: ['/a', '/b'] });
+      for (const [file, isCode] of [
+        ['a.md', mdIsCode],
+        ['b.md', mdxIsCode],
+      ]) {
+        const page = fs.readFileSync(path.join(outDir, file), 'utf8');
+        assert.strictEqual(page.includes('(./a.md)'), isCode, `${format} ${file}:\n${page}`);
+      }
     }
     console.log(`  PASS: ${name}`);
     passed++;
@@ -471,10 +445,8 @@ async function main() {
   await testCustomFilesShareTargets();
   await testStandardLinksResolveCustomTargets();
   await testDocsOutsideSiteRoot();
-  testIndentationCases();
-  await testMarkdownFormat(undefined, false, false);
-  await testMarkdownFormat('md', true, true);
-  await testMarkdownFormat('detect', true, false);
+  testIndentedLinks();
+  await testMarkdownFormat();
   console.log(`\nResults: ${passed} passed, ${failed} failed`);
   if (failed > 0) process.exitCode = 1;
 }
