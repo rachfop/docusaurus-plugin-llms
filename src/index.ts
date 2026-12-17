@@ -866,6 +866,7 @@ export default function docusaurusPluginLLMs(
       rewriteImageUrls,
       useRelativeUrls,
     },
+    markdownFormat: siteConfig.markdown?.format,
   };
 
   return {
